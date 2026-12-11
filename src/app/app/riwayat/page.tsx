@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -121,6 +122,15 @@ export default function RiwayatPage() {
         <div className="space-y-3">
           {daftarTersaring.length === 0 ? (
             <div className="surface-card rounded-2xl p-8 text-center">
+              <div className="mx-auto mb-4 w-full max-w-[220px] overflow-hidden rounded-2xl border border-slate-200/70 bg-[#f4f7fc]">
+                <Image
+                  src="/images/panduan-ceklis.jpg"
+                  alt="Ilustrasi ceklis dokumen saat belum ada riwayat Peta Urusan"
+                  width={800}
+                  height={600}
+                  className="block h-auto w-full object-cover"
+                />
+              </div>
               <p className="text-[15px] font-medium text-[#111827]">
                 Belum ada riwayat yang cocok
               </p>

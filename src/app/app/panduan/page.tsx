@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -46,29 +47,40 @@ export default function PanduanFaqPage() {
     <AppShell pageTitle="Panduan & Pusat Bantuan">
       <div className="space-y-8 animate-enter">
         {/* Header & Search */}
-        <div className="surface-card rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <div>
-              <h1 className="text-[22px] font-medium tracking-[-0.02em] text-[#111827]">
-                Panduan Prosedur & FAQ
+        <div className="surface-card rounded-2xl p-6 sm:p-8">
+          <div className="flex flex-col-reverse items-start justify-between gap-6 md:flex-row md:items-center">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-[22px] font-medium tracking-[-0.02em] text-[#111827] sm:text-[24px]">
+                Panduan Prosedur &amp; FAQ
               </h1>
-              <p className="mt-1 text-[14px] text-[#4b5565]">
+              <p className="mt-1.5 max-w-xl text-[14px] leading-relaxed text-[#4b5565]">
                 Pelajari alur administrasi resmi di Kota Malang dan temukan
                 jawaban atas pertanyaan yang sering diajukan.
               </p>
+              <div className="relative mt-5 w-full max-w-sm">
+                <Search
+                  size={15}
+                  strokeWidth={1.5}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7487]"
+                />
+                <input
+                  type="search"
+                  value={cari}
+                  onChange={(e) => setCari(e.target.value)}
+                  placeholder="Cari topik atau pertanyaan"
+                  className="h-10 w-full rounded-xl border border-slate-200/80 bg-[#f4f7fc] pl-9 pr-3 text-[13px] text-[#111827] placeholder:text-[#6b7487] focus:border-[#1d4ed8] focus:bg-white focus:outline-none"
+                />
+              </div>
             </div>
-            <div className="relative w-full md:w-72">
-              <Search
-                size={15}
-                strokeWidth={1.5}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6b7487]"
-              />
-              <input
-                type="search"
-                value={cari}
-                onChange={(e) => setCari(e.target.value)}
-                placeholder="Cari topik atau pertanyaan"
-                className="h-9 w-full rounded-lg border border-[rgba(17,24,39,0.12)] bg-white pl-9 pr-3 text-[13px] text-[#111827] placeholder:text-[#6b7487] focus:border-[#1d4ed8] focus:outline-none"
+
+            <div className="w-full max-w-[220px] shrink-0 overflow-hidden rounded-2xl border border-slate-200/70 bg-[#f4f7fc] sm:max-w-[240px]">
+              <Image
+                src="/images/panduan-ceklis.jpg"
+                alt="Ilustrasi papan ceklis dokumen dan perisai perlindungan data untuk panduan layanan publik"
+                width={800}
+                height={600}
+                priority
+                className="block h-auto w-full object-cover"
               />
             </div>
           </div>

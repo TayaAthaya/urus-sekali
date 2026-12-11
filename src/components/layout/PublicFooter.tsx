@@ -4,8 +4,8 @@ import { Logo } from '@/components/brand/Logo';
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-[rgba(17,24,39,0.08)] bg-white no-print">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <footer className="border-t border-slate-200/70 bg-white no-print">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
             <Logo />
@@ -83,7 +83,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col justify-between gap-4 border-t border-[rgba(17,24,39,0.08)] pt-6 text-[13px] text-[#6b7487] sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col justify-between gap-4 border-t border-slate-200/70 pt-6 text-[13px] text-[#6b7487] sm:flex-row sm:items-center">
           <p>
             UrusSekali Kota Malang · Tidak meminta NIK, Nomor KK, maupun nama
             asli warga.

@@ -1,20 +1,25 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  Compass,
   FileText,
   History,
   MapPin,
   Send,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
-import { MalangSkylineVisual } from '@/components/brand/MalangSkylineVisual';
+import {
+  FadeIn,
+  FadeInItem,
+  FadeInStagger,
+  HoverCard,
+} from '@/components/ui/MotionPrimitives';
 import { PERISTIWA_LIST } from '@/data/kota-malang-kb';
 import {
   RencanaTersimpan,
@@ -47,41 +52,41 @@ export default function AppDashboardPage() {
 
   return (
     <AppShell pageTitle="Beranda Ruang Kerja">
-      <div className="space-y-6 animate-enter">
-        {/* Input Cerita Utama */}
-        <section className="surface-card rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div>
-              <h1 className="text-[22px] font-medium tracking-[-0.02em] text-[#111827] sm:text-[26px]">
-                Apa yang ingin Anda urus hari ini, {namaSapaan}
+      <div className="space-y-8">
+        {/* Fokus Utama: Input Cerita Situasi */}
+        <section className="surface-card rounded-2xl p-6 sm:p-8 lg:p-10">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+            <div className="max-w-2xl">
+              <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[#111827] sm:text-[28px]">
+                Apa yang ingin Anda urus hari ini, {namaSapaan}?
               </h1>
-              <p className="mt-1 text-[14px] text-[#4b5565]">
+              <p className="mt-2 text-[14px] leading-relaxed text-[#4b5565] sm:text-[15px]">
                 Ceritakan situasi Anda dalam bahasa sehari-hari tanpa
                 menuliskan NIK atau nomor KK.
               </p>
             </div>
-            <span className="font-mono-tabular shrink-0 self-start rounded-md bg-[#f5f7fa] px-2.5 py-1 text-[12px] text-[#6b7487]">
-              Kota Malang MVP
+            <span className="font-mono-tabular shrink-0 self-start rounded-full bg-[#f4f7fc] px-3 py-1 text-[12px] font-medium text-[#4b5565]">
+              Kota Malang
             </span>
           </div>
 
-          <form onSubmit={handleSubmitCerita} className="mt-4">
-            <div className="relative rounded-xl border border-[rgba(17,24,39,0.12)] bg-[#f5f7fa] p-3 focus-within:border-[#1d4ed8] focus-within:bg-white">
+          <form onSubmit={handleSubmitCerita} className="mt-6">
+            <div className="relative rounded-xl border border-slate-200/80 bg-[#f4f7fc] p-4 transition-colors duration-150 focus-within:border-[#1d4ed8] focus-within:bg-white">
               <textarea
                 rows={3}
                 maxLength={500}
                 value={cerita}
                 onChange={(e) => setCerita(e.target.value)}
                 placeholder='Contoh: "Ayah saya pensiunan PNS meninggal minggu lalu di Lowokwaru"'
-                className="w-full resize-none bg-transparent text-[14px] text-[#111827] placeholder:text-[#6b7487] focus:outline-none"
+                className="w-full resize-none bg-transparent text-[15px] leading-relaxed text-[#111827] placeholder:text-[#6b7487] focus:outline-none"
               />
-              <div className="mt-2 flex items-center justify-between">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 pt-2">
                 <span className="font-mono-tabular text-[12px] text-[#6b7487]">
                   {cerita.length}/500 karakter
                 </span>
                 <button
                   type="submit"
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#1d4ed8] px-4 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#1e40af]"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#1d4ed8] px-5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#1e40af]"
                 >
                   <span>Susun Peta Urusan</span>
                   <Send size={14} strokeWidth={1.5} />
@@ -90,77 +95,84 @@ export default function AppDashboardPage() {
             </div>
           </form>
 
-          {/* Contoh Situasi Populer */}
-          <div className="mt-4">
-            <p className="text-[12px] font-medium text-[#6b7487]">
-              Contoh situasi populer
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {PERISTIWA_LIST.map((p) => (
-                <Link
-                  key={p.id}
-                  href={`/app/buat?peristiwa=${p.id}`}
-                  className="rounded-lg border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] px-3 py-1.5 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:border-[#1d4ed8] hover:bg-[#eff4ff] hover:text-[#1d4ed8]"
-                >
-                  {p.labelSingkat}
-                </Link>
-              ))}
-            </div>
+          {/* Chip Contoh Situasi Populer */}
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <span className="text-[12px] font-medium text-[#6b7487]">
+              Situasi populer:
+            </span>
+            {PERISTIWA_LIST.map((p) => (
+              <Link
+                key={p.id}
+                href={`/app/buat?peristiwa=${p.id}`}
+                className="rounded-full border border-slate-200/80 bg-[#f4f7fc] px-3.5 py-1.5 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:border-[#1d4ed8] hover:bg-[#eff4ff] hover:text-[#1d4ed8]"
+              >
+                {p.labelSingkat}
+              </Link>
+            ))}
           </div>
         </section>
 
-        {/* Banner Kota Malang & Rencana Aktif */}
+        {/* Banner Lokal Kota Malang & Peta Urusan Terakhir */}
         <div className="grid gap-6 lg:grid-cols-12">
-          <section className="surface-card flex flex-col justify-between overflow-hidden rounded-2xl p-5 sm:p-6 lg:col-span-7">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="max-w-md">
-                <span className="inline-block rounded bg-[#eff4ff] px-2.5 py-0.5 text-[12px] font-medium text-[#1d4ed8]">
-                  Fokus Layanan Daerah
-                </span>
-                <h2 className="mt-2 text-[19px] font-medium text-[#111827]">
-                  Tersedia untuk Seluruh Warga Kota Malang
-                </h2>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-[#4b5565]">
-                  Mencakup Dispendukcapil (MPP Merdeka & portal SIAPEL), 5
-                  kantor kecamatan, KUA, BPJS Kesehatan, BPJS Ketenagakerjaan,
-                  serta PT Taspen Cabang Malang.
-                </p>
-                <Link
-                  href="/app/lokasi"
-                  className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3.5 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
-                >
-                  Lihat Direktori Lokasi
-                  <ArrowRight size={14} strokeWidth={1.5} />
-                </Link>
-              </div>
-              <MalangSkylineVisual className="h-28 w-full shrink-0 sm:w-56" />
+          <section className="surface-card relative flex min-h-[200px] flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-8 lg:col-span-7">
+            <Image
+              src="/images/banner-malang.jpg"
+              alt="Ilustrasi Tugu Malang dan Balai Kota Malang untuk layanan publik warga Kota Malang"
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 60vw"
+              className="object-cover object-right"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#f4f7fc]/95 via-[#f4f7fc]/85 to-[#f4f7fc]/25 md:from-[#f4f7fc] md:via-[#f4f7fc]/85 md:to-transparent"
+            />
+            <div className="relative z-10 max-w-md">
+              <span className="inline-block rounded-full bg-[#eff4ff] px-3 py-1 text-[12px] font-medium text-[#1d4ed8]">
+                Fokus Layanan Daerah
+              </span>
+              <h2 className="mt-3 text-[20px] font-semibold tracking-[-0.01em] text-[#111827]">
+                Tersedia untuk Seluruh Warga Kota Malang
+              </h2>
+              <p className="mt-2 text-[14px] leading-relaxed text-[#4b5565]">
+                Mencakup Dispendukcapil (MPP Merdeka &amp; portal SIAPEL), 5
+                kantor kecamatan, KUA, BPJS Kesehatan, BPJS Ketenagakerjaan,
+                serta PT Taspen Cabang Malang.
+              </p>
+              <Link
+                href="/app/lokasi"
+                className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-4 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#f4f7fc]"
+              >
+                Lihat Direktori Lokasi
+                <ArrowRight size={14} strokeWidth={1.5} />
+              </Link>
             </div>
           </section>
 
-          {/* Kartu Rencana Terakhir */}
-          <section className="surface-card flex flex-col justify-between rounded-2xl p-5 sm:p-6 lg:col-span-5">
+          {/* Kartu Peta Urusan Terakhir */}
+          <section className="surface-card flex flex-col justify-between rounded-2xl p-6 sm:p-8 lg:col-span-5">
             {rencanaAktif ? (
               <>
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-[12px] font-medium text-[#6b7487]">
                       Peta Urusan Terakhir
                     </span>
-                    <span className="font-mono-tabular rounded bg-[#eff4ff] px-2 py-0.5 text-[11px] font-medium text-[#1d4ed8]">
+                    <span className="font-mono-tabular rounded-full bg-[#eff4ff] px-2.5 py-0.5 text-[11px] font-medium text-[#1d4ed8]">
                       {rencanaAktif.langkahSelesaiIds.length}/
                       {rencanaAktif.hasilPeta.total_langkah} selesai
                     </span>
                   </div>
-                  <h2 className="mt-2 text-[17px] font-medium text-[#111827]">
+                  <h2 className="mt-3 text-[18px] font-semibold text-[#111827]">
                     {rencanaAktif.judul}
                   </h2>
-                  <p className="mt-1 line-clamp-2 text-[13px] text-[#4b5565]">
+                  <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-[#4b5565]">
                     {rencanaAktif.narasiTersamarkan}
                   </p>
                 </div>
 
-                <div className="mt-5">
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#eceff4]">
+                <div className="mt-6">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#eef2f8]">
                     <div
                       className="h-full rounded-full bg-[#1d4ed8]"
                       style={{
@@ -172,10 +184,10 @@ export default function AppDashboardPage() {
                       }}
                     />
                   </div>
-                  <div className="mt-4 flex items-center justify-between">
+                  <div className="mt-5 flex items-center justify-between gap-3">
                     <Link
                       href={`/app/peta/${rencanaAktif.id}`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-4 text-[13px] font-medium text-white hover:bg-[#1e40af]"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1d4ed8] px-4 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#1e40af]"
                     >
                       Lanjutkan Progres
                       <ArrowRight size={14} strokeWidth={1.5} />
@@ -192,17 +204,26 @@ export default function AppDashboardPage() {
             ) : (
               <div className="flex h-full flex-col justify-between">
                 <div>
-                  <h2 className="text-[17px] font-medium text-[#111827]">
+                  <div className="mb-4 w-full max-w-[200px] overflow-hidden rounded-2xl border border-slate-200/70 bg-[#f4f7fc]">
+                    <Image
+                      src="/images/panduan-ceklis.jpg"
+                      alt="Ilustrasi ceklis dokumen siap disusun untuk Peta Urusan baru"
+                      width={800}
+                      height={600}
+                      className="block h-auto w-full object-cover"
+                    />
+                  </div>
+                  <h2 className="text-[18px] font-semibold text-[#111827]">
                     Belum Ada Peta Urusan Aktif
                   </h2>
-                  <p className="mt-1 text-[13px] text-[#4b5565]">
+                  <p className="mt-2 text-[14px] leading-relaxed text-[#4b5565]">
                     Mulai dengan menceritakan peristiwa hidup Anda di formulir
                     atas atau pilih peristiwa pada halaman buat rencana.
                   </p>
                 </div>
                 <Link
                   href="/app/buat"
-                  className="mt-4 inline-flex h-9 w-fit items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-4 text-[13px] font-medium text-white"
+                  className="mt-6 inline-flex h-10 w-fit items-center gap-1.5 rounded-xl bg-[#1d4ed8] px-4 text-[13px] font-medium text-white hover:bg-[#1e40af]"
                 >
                   Buat Peta Pertama
                 </Link>
@@ -213,13 +234,13 @@ export default function AppDashboardPage() {
 
         {/* Akses Cepat */}
         <section>
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-medium text-[#111827]">
+          <FadeIn className="flex items-center justify-between">
+            <h2 className="text-[17px] font-semibold text-[#111827]">
               Akses Cepat
             </h2>
-          </div>
+          </FadeIn>
 
-          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <FadeInStagger className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 href: '/app/riwayat',
@@ -248,37 +269,44 @@ export default function AppDashboardPage() {
             ].map((item) => {
               const Icon = item.icon;
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="surface-card rounded-2xl p-4 transition-colors duration-150 hover:border-[#1d4ed8]"
-                >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eff4ff] text-[#1d4ed8]">
-                    <Icon size={17} strokeWidth={1.5} />
-                  </div>
-                  <h3 className="mt-3 text-[15px] font-medium text-[#111827]">
-                    {item.judul}
-                  </h3>
-                  <p className="mt-1 text-[13px] text-[#4b5565]">{item.ket}</p>
-                </Link>
+                <FadeInItem key={item.href} className="h-full">
+                  <HoverCard className="h-full">
+                    <Link
+                      href={item.href}
+                      className="surface-card block h-full rounded-2xl p-6 transition-colors duration-150 hover:border-[#1d4ed8]/40"
+                    >
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eff4ff] text-[#1d4ed8]">
+                        <Icon size={18} strokeWidth={1.5} />
+                      </div>
+                      <h3 className="mt-4 text-[15px] font-medium text-[#111827]">
+                        {item.judul}
+                      </h3>
+                      <p className="mt-1.5 text-[13px] leading-relaxed text-[#4b5565]">
+                        {item.ket}
+                      </p>
+                    </Link>
+                  </HoverCard>
+                </FadeInItem>
               );
             })}
-          </div>
+          </FadeInStagger>
         </section>
 
         {/* Catatan Keamanan */}
-        <div className="flex items-start gap-3 rounded-xl border border-[rgba(17,24,39,0.08)] bg-white p-4 text-[13px] text-[#4b5565]">
-          <CheckCircle2
-            size={17}
-            strokeWidth={1.5}
-            className="mt-0.5 shrink-0 text-[#16a34a]"
-          />
-          <p>
-            Seluruh penentuan prosedur dan urutan dokumen pada UrusSekali
-            dijalankan oleh modul Rule Engine deterministik tanpa menyimpan data
-            identitas kependudukan Anda.
-          </p>
-        </div>
+        <FadeIn>
+          <div className="surface-card flex items-start gap-3 rounded-2xl p-5 text-[13px] leading-relaxed text-[#4b5565]">
+            <CheckCircle2
+              size={17}
+              strokeWidth={1.5}
+              className="mt-0.5 shrink-0 text-[#16a34a]"
+            />
+            <p>
+              Seluruh penentuan prosedur dan urutan dokumen pada UrusSekali
+              dijalankan oleh modul Rule Engine deterministik tanpa menyimpan data
+              identitas kependudukan Anda.
+            </p>
+          </div>
+        </FadeIn>
       </div>
     </AppShell>
   );

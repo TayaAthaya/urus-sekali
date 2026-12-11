@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import {
   Clock,
   ExternalLink,
@@ -146,11 +147,21 @@ export default function LokasiPage() {
           </div>
 
           {/* Kartu Sorotan Instansi Terpilih */}
-          <div className="surface-card flex min-w-0 flex-col justify-between rounded-2xl p-4 sm:p-6 lg:col-span-5">
+          <div className="surface-card flex min-w-0 flex-col justify-between rounded-2xl p-5 sm:p-6 lg:col-span-5">
             {instansiTerpilih && (
               <>
                 <div>
-                  <span className="rounded bg-[#eff4ff] px-2.5 py-1 text-[12px] font-medium text-[#1d4ed8]">
+                  <div className="relative mb-4 aspect-video w-full overflow-hidden rounded-2xl border border-slate-200/70 bg-[#f4f7fc]">
+                    <Image
+                      src="/images/lokasi-layanan.jpg"
+                      alt="Ilustrasi gedung kantor layanan publik Kota Malang dengan penanda lokasi"
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 40vw"
+                      className="object-cover"
+                    />
+                  </div>
+                  <span className="inline-block rounded-full bg-[#eff4ff] px-3 py-1 text-[12px] font-medium text-[#1d4ed8]">
                     {instansiTerpilih.wilayah_kecamatan
                       ? `Kecamatan ${instansiTerpilih.wilayah_kecamatan}`
                       : 'Layanan Se-Kota Malang'}
