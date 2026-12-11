@@ -12,6 +12,7 @@ import {
   History,
   MapPin,
   Send,
+  ShieldCheck,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import {
@@ -20,12 +21,15 @@ import {
   FadeInStagger,
   HoverCard,
 } from '@/components/ui/MotionPrimitives';
+import { VoiceInputButton } from '@/components/ui/VoiceInputButton';
 import { PERISTIWA_LIST } from '@/data/kota-malang-kb';
+import { deteksiPII } from '@/lib/security/pii-masker';
 import {
   RencanaTersimpan,
   muatPreferensi,
   muatSemuaRencana,
 } from '@/lib/storage/rencana-store';
+import { useSpeechToText } from '@/lib/use-speech-to-text';
 
 export default function AppDashboardPage() {
   const router = useRouter();
@@ -38,8 +42,35 @@ export default function AppDashboardPage() {
     setDaftarRencana(muatSemuaRencana());
   }, []);
 
+  const {
+    didukung: suaraDidukung,
+    sedangMerekam,
+    sedangMemproses,
+    pesanError: errorSuara,
+    mulai: mulaiRekam,
+    berhenti: berhentiRekam,
+    resetError: resetErrorSuara,
+  } = useSpeechToText({
+    onTranskrip: (teksLengkap) => {
+      setCerita(teksLengkap.slice(0, 500));
+    },
+  });
+
+  const infoPII = deteksiPII(cerita);
+
+  const handleToggleSuara = () => {
+    if (sedangMerekam) {
+      berhentiRekam();
+    } else {
+      mulaiRekam(cerita);
+    }
+  };
+
   const handleSubmitCerita = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sedangMerekam) {
+      berhentiRekam();
+    }
     const q = cerita.trim();
     if (!q) {
       router.push('/app/buat');
@@ -76,23 +107,73 @@ export default function AppDashboardPage() {
                 rows={3}
                 maxLength={500}
                 value={cerita}
-                onChange={(e) => setCerita(e.target.value)}
+                onChange={(e) => {
+                  if (errorSuara) resetErrorSuara();
+                  setCerita(e.target.value);
+                }}
                 placeholder='Contoh: "Ayah saya pensiunan PNS meninggal minggu lalu di Lowokwaru"'
                 className="w-full resize-none bg-transparent text-[15px] leading-relaxed text-[#111827] placeholder:text-[#6b7487] focus:outline-none"
               />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 pt-2">
-                <span className="font-mono-tabular text-[12px] text-[#6b7487]">
-                  {cerita.length}/500 karakter
-                </span>
-                <button
-                  type="submit"
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#1d4ed8] px-5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#1e40af]"
-                >
-                  <span>Susun Peta Urusan</span>
-                  <Send size={14} strokeWidth={1.5} />
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono-tabular text-[12px] text-[#6b7487]">
+                    {cerita.length}/500 karakter
+                  </span>
+                  {sedangMerekam && (
+                    <span className="text-[12px] font-medium text-[#dc2626]">
+                      Merekam suara... klik Berhenti jika selesai
+                    </span>
+                  )}
+                  {sedangMemproses && (
+                    <span className="text-[12px] font-medium text-[#1d4ed8]">
+                      Mengubah suara menjadi teks...
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <VoiceInputButton
+                    didukung={suaraDidukung}
+                    sedangMerekam={sedangMerekam}
+                    sedangMemproses={sedangMemproses}
+                    onToggle={handleToggleSuara}
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#1d4ed8] px-5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#1e40af]"
+                  >
+                    <span>Susun Peta Urusan</span>
+                    <Send size={14} strokeWidth={1.5} />
+                  </button>
+                </div>
               </div>
             </div>
+
+            {errorSuara && (
+              <p
+                role="status"
+                className="mt-3 rounded-xl border border-slate-200/80 bg-[#f4f7fc] px-3.5 py-2.5 text-[13px] text-[#4b5565]"
+              >
+                {errorSuara}
+              </p>
+            )}
+
+            {infoPII.mengandungPII && (
+              <div
+                role="status"
+                className="mt-3 flex items-start gap-2.5 rounded-xl border border-[#b45309]/25 bg-[#fffbeb] px-4 py-2.5 text-[13px] leading-relaxed text-[#92400e]"
+              >
+                <ShieldCheck
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mt-0.5 shrink-0 text-[#b45309]"
+                />
+                <p>
+                  Terdeteksi data sensitif ({infoPII.jenisTerdeteksi.join(', ')}
+                  ). Data pribadi tersebut akan otomatis disamarkan sebelum
+                  cerita Anda diproses.
+                </p>
+              </div>
+            )}
           </form>
 
           {/* Chip Contoh Situasi Populer */}
