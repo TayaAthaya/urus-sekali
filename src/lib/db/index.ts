@@ -10,6 +10,19 @@ export {
   type StoredRencana,
 } from "@/lib/db/rencana-repository";
 export {
+  CURATED_SUMBER_CHUNKS_MALANG,
+  cosineSimilarityVectors,
+  getKontakInstansiByProsedurId,
+  getSumberChunksByProsedurId,
+  retrieveSumberChunks,
+  tokenizeIndonesian,
+  type KontakInstansi,
+  type RetrieveSumberChunksOptions,
+  type RetrieveSumberChunksResult,
+  type SumberChunkMatch,
+  type SumberChunkRecord,
+} from "@/lib/db/sumber-chunk-repository";
+export {
   INSTANSI_MALANG,
   PROSEDUR_KELAHIRAN_MALANG,
   PROSEDUR_KEMATIAN_MALANG,
