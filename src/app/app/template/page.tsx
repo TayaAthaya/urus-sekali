@@ -12,7 +12,9 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { DokumenSuratResmi } from '@/components/template/DokumenSuratResmi';
 import { TEMPLATE_SURAT_LIST, TemplateSurat } from '@/data/templates-surat';
+import { buatPdfSuratResmi } from '@/lib/utils/pdf-surat';
 
 const KATEGORI_TABS = [
   'Semua',
@@ -68,13 +70,20 @@ function TemplateSuratContent() {
     }
   };
 
-  const handleUnduhTxt = () => {
-    const blob = new Blob([hasilTeks], { type: 'text/plain;charset=utf-8' });
+  const handleDownloadPdf = () => {
+    const pdfBytes = buatPdfSuratResmi(templateAktif.id, formValues, hasilTeks);
+    const buffer = pdfBytes.buffer.slice(
+      pdfBytes.byteOffset,
+      pdfBytes.byteOffset + pdfBytes.byteLength
+    ) as ArrayBuffer;
+    const blob = new Blob([buffer], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${templateAktif.id}.txt`;
+    a.download = `${templateAktif.id}.pdf`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
@@ -207,11 +216,11 @@ function TemplateSuratContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleUnduhTxt}
+                  onClick={handleDownloadPdf}
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[12px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
                 >
                   <Download size={14} strokeWidth={1.5} />
-                  Unduh TXT
+                  Download PDF
                 </button>
                 <button
                   type="button"
@@ -219,7 +228,7 @@ function TemplateSuratContent() {
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-3 text-[12px] font-medium text-white hover:bg-[#1e40af]"
                 >
                   <Printer size={14} strokeWidth={1.5} />
-                  Cetak / PDF
+                  Cetak
                 </button>
               </div>
             </div>
@@ -248,13 +257,22 @@ function TemplateSuratContent() {
           </div>
 
           {/* Kertas Pratinjau Cetak */}
-          <div className="surface-card rounded-2xl bg-white p-6 sm:p-8">
-            <p className="mb-3 text-[12px] font-medium text-[#6b7487] no-print">
-              Pratinjau Dokumen Siap Cetak
-            </p>
-            <pre className="font-mono-tabular whitespace-pre-wrap text-[13px] leading-relaxed text-[#111827]">
-              {hasilTeks}
-            </pre>
+          <div className="surface-card kertas-surat-cetak rounded-2xl bg-white p-6 sm:p-10">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(17,24,39,0.08)] pb-3 no-print">
+              <p className="text-[12px] font-medium text-[#6b7487]">
+                Pratinjau Dokumen Siap Cetak (Format A4)
+              </p>
+              <span className="rounded bg-[#f5f7fa] px-2 py-0.5 text-[11px] font-medium text-[#4b5565]">
+                Times New Roman · 12pt · Spasi 1,5
+              </span>
+            </div>
+            <div className="mx-auto max-w-[210mm] rounded-sm border border-[rgba(17,24,39,0.1)] bg-white px-7 py-9 shadow-[0_1px_3px_rgba(17,24,39,0.05)] sm:px-12 sm:py-12 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+              <DokumenSuratResmi
+                templateId={templateAktif.id}
+                values={formValues}
+                fallbackText={hasilTeks}
+              />
+            </div>
           </div>
         </div>
       </div>

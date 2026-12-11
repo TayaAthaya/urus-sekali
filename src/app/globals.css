@@ -80,6 +80,14 @@
   animation: fadeRise 360ms var(--ease-out) both;
 }
 
+/* Format dokumen resmi pemerintah (Times New Roman 12pt, spasi 1,5) */
+.dokumen-surat-resmi {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 12pt;
+  line-height: 1.5;
+  color: #000000;
+}
+
 /* Penyesuaian cetak / Unduh PDF untuk Peta Urusan & Template Surat */
 @media print {
   @page {
@@ -104,5 +112,14 @@
     box-shadow: none !important;
     border-color: #d1d5db !important;
     break-inside: avoid;
+  }
+
+  /* Margin standar surat resmi A4: atas/kanan/bawah 25mm (14mm + 11mm), kiri 30mm (14mm + 16mm) */
+  .kertas-surat-cetak {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 11mm 11mm 11mm 16mm !important;
+    break-inside: auto !important;
   }
 }
