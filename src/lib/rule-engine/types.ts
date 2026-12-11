@@ -1,100 +1,114 @@
-import type {
-  DokumenDibawa,
-  DokumenDihasilkan,
-  FaktaField,
-  InstansiRingkas,
-  Prosedur,
-  Sumber,
-} from "@/lib/schemas";
+// src/lib/rule-engine/types.ts
+import { z } from 'zod';
 
-export type StatusEvaluasiKondisi = "aktif" | "kondisional" | "tidak_aktif";
+export type PeristiwaId = 'kematian' | 'kelahiran' | 'pernikahan' | 'pindah';
 
-export interface HasilEvaluasiKondisi {
-  berlaku: boolean;
-  status: StatusEvaluasiKondisi;
-  bersifat_kondisional: boolean;
-  field_tidak_tahu: FaktaField[];
+export type NilaiFakta = string | number | boolean | null | undefined;
+export type FaktaPengguna = Record<string, NilaiFakta>;
+
+// Skema validasi output ekstraksi LLM maupun form manual
+export const FaktaEkstraksiSchema = z.object({
+  peristiwa_id: z.enum(['kematian', 'kelahiran', 'pernikahan', 'pindah']),
+  tanggal_kejadian: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  kecamatan_malang: z.string().min(2).max(50).optional(),
+  fakta: z.record(
+    z.string(),
+    z.union([z.string(), z.number(), z.boolean(), z.null()])
+  ),
+});
+
+export type InputRencana = z.infer<typeof FaktaEkstraksiSchema>;
+
+export interface AturanLeaf {
+  field: string;
+  op: 'eq' | 'neq' | 'in';
+  value: string | number | boolean | Array<string | number | boolean>;
 }
 
-export interface ProsedurAktif<T extends Prosedur = Prosedur> {
-  prosedur: T;
-  evaluasi: HasilEvaluasiKondisi;
-  bersifat_kondisional: boolean;
-  petunjuk_tidak_tahu: string | null;
+export type KondisiAktivasi =
+  | { all: KondisiAktivasi[] }
+  | { any: KondisiAktivasi[] }
+  | AturanLeaf;
+
+export interface DokumenItem {
+  id: string;
+  nama: string;
+  keterangan: string;
+  format_dokumen: string;
+  wajib?: boolean;
+  catatan?: string | null;
 }
 
-export interface OpsiPertanyaan {
+export interface SumberReferensi {
+  id: string;
+  judul: string;
+  instansi_penerbit: string;
+  nomor_peraturan?: string;
+  tautan_resmi: string;
+  tanggal_verifikasi: string;
+}
+
+export interface DefinisiProsedur {
+  id: string;
+  peristiwa_id: PeristiwaId;
+  instansi_id: string;
+  instansi_nama: string;
+  nama: string;
+  ringkasan: string;
+  kanal: 'online' | 'offline' | 'hybrid';
+  tautan_online?: string | null;
+  estimasi_hari: number;
+  biaya: string;
+  tenggat_hari_dari_kejadian: number | null;
+  wajib?: boolean;
+  kondisi_aktivasi: KondisiAktivasi;
+  kondisi_tidak_tahu_hint?: string | null;
+  syarat_dokumen: DokumenItem[];
+  hasil_dokumen: DokumenItem[];
+  sumber_resmi?: SumberReferensi[];
+  langkah_praktis?: string[];
+  template_ids?: string[];
+}
+
+export interface OpsiKlarifikasi {
   value: string;
   label: string;
 }
 
-export type TipePertanyaanKlarifikasi =
-  | "tri_state"
-  | "pilihan"
-  | "tanggal"
-  | "kecamatan";
-
 export interface PertanyaanKlarifikasi {
-  field: FaktaField;
+  field: string;
   pertanyaan: string;
-  tipe: TipePertanyaanKlarifikasi;
-  opsi: OpsiPertanyaan[];
-  petunjuk_tidak_tahu?: string;
+  petunjuk?: string;
+  opsi: OpsiKlarifikasi[];
+  wajib?: boolean;
 }
 
-export class SiklusGrafError extends Error {
-  readonly prosedurTerlibat: string[];
-  readonly jalurSiklus: string[];
-
-  constructor(
-    prosedurTerlibat: string[],
-    jalurSiklus: string[],
-    pesanTambahan?: string
-  ) {
-    const jalurText =
-      jalurSiklus.length > 0
-        ? jalurSiklus.join(" -> ")
-        : prosedurTerlibat.join(", ");
-    const pesan =
-      pesanTambahan ??
-      `Error kurasi data: terdeteksi siklus ketergantungan dokumen pada prosedur (${jalurText}). Perbaiki relasi prosedur_hasil dan prosedur_syarat agar membentuk DAG tanpa siklus.`;
-    super(pesan);
-    this.name = "SiklusGrafError";
-    this.prosedurTerlibat = prosedurTerlibat;
-    this.jalurSiklus = jalurSiklus;
-  }
+export interface LangkahTerurut {
+  prosedur: DefinisiProsedur;
+  tahap_level: number;
+  urutan: number;
+  kondisional: boolean;
+  status: 'belum' | 'selesai' | 'kondisional';
+  tenggat_kalender: string | null;
+  prasyarat_prosedur_ids: string[];
 }
 
-export interface HasilUrutanProsedur<T extends Prosedur = Prosedur> {
-  prosedur: T;
-  tahap_urutan: number;
-  bisa_paralel: boolean;
-  tergantung_pada: string[];
-  dokumen_prasyarat: string[];
-  alasan_urutan: string;
+export interface BerkasInstansi {
+  instansi_id: string;
+  instansi_nama: string;
+  langkah_urutan: number[];
+  dokumen_unik: DokumenItem[];
 }
 
-export type StatusTenggat = "aman" | "mendesak" | "lewat";
-
-export interface HasilTenggat {
-  tanggal_tenggat: string;
-  sisa_hari: number;
-  sudah_lewat: boolean;
-  status: StatusTenggat;
-}
-
-export interface LangkahRingkasBerkasInput {
-  instansi: {
-    id: string;
-    nama: string;
-  };
-  dokumen_dibawa: DokumenDibawa[];
-  dokumen_dihasilkan?: DokumenDihasilkan[];
-}
-
-export interface ProsedurDenganRelasi extends Prosedur {
-  instansi: InstansiRingkas;
-  syarat_dokumen: DokumenDibawa[];
-  hasil_dokumen: DokumenDihasilkan[];
-  sumber: Sumber[];
+export interface HasilPetaUrusan {
+  peristiwa_id: PeristiwaId;
+  langkah: LangkahTerurut[];
+  total_langkah: number;
+  estimasi_hari_total: number;
+  tenggat_terdekat: string | null;
+  dokumen_utama: DokumenItem[];
+  berkas_sekali_jalan: BerkasInstansi[];
 }

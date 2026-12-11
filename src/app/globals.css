@@ -4,21 +4,17 @@
   --bg-page: #f5f7fa;
   --bg-surface: #ffffff;
   --bg-raised: #eceff4;
-  --border-hairline: rgba(17, 24, 39, 0.12);
-  --border-strong: rgba(17, 24, 39, 0.22);
-  --border-control: #64748b;
+  --border-hairline: rgba(17, 24, 39, 0.08);
+  --border-strong: rgba(17, 24, 39, 0.14);
   --text-primary: #111827;
-  --text-secondary: #374151;
-  --text-muted: #4b5563;
+  --text-secondary: #4b5565;
+  --text-muted: #6b7487;
   --accent: #1d4ed8;
   --accent-hover: #1e40af;
   --accent-soft: #eff4ff;
-  --positive-text: #166534;
-  --positive-bg: #ecfdf3;
-  --warning-text: #92400e;
-  --warning-bg: #fef3c7;
-  --danger-text: #b91c1c;
-  --danger-bg: #fef2f2;
+  --positive: #16a34a;
+  --warning: #b45309;
+  --danger: #dc2626;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -34,30 +30,17 @@
   body {
     background-color: var(--bg-page);
     color: var(--text-primary);
-    line-height: 1.6;
+    line-height: 1.5;
   }
 
   button:not(:disabled),
   a[href],
-  select:not(:disabled),
-  summary,
-  label[for],
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled),
-  [role="tab"]:not(:disabled) {
+  select:not(:disabled) {
     cursor: pointer;
   }
 
-  button:disabled,
-  input:disabled,
-  select:disabled,
-  textarea:disabled,
-  [aria-disabled="true"] {
-    cursor: not-allowed;
-  }
-
-  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 3px solid var(--accent);
+  :is(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 }
@@ -74,6 +57,7 @@
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
 }
 
 .surface-raised {
@@ -81,16 +65,44 @@
   border: 1px solid var(--border-hairline);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-enter {
+  animation: fadeRise 360ms var(--ease-out) both;
+}
+
+/* Penyesuaian cetak / Unduh PDF untuk Peta Urusan & Template Surat */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
   }
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  body {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .surface-card {
+    box-shadow: none !important;
+    border-color: #d1d5db !important;
+    break-inside: avoid;
   }
 }

@@ -1,0 +1,1030 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileText,
+  Flag,
+  FolderCheck,
+  HelpCircle,
+  MapPin,
+  MessageSquare,
+  Printer,
+  Send,
+  ShieldCheck,
+} from 'lucide-react';
+import { INSTANSI_LIST, PERISTIWA_LIST } from '@/data/kota-malang-kb';
+import { TEMPLATE_SURAT_LIST } from '@/data/templates-surat';
+import {
+  RencanaTersimpan,
+  tambahLaporanPerubahan,
+  toggleDokumenTercentang,
+  toggleLangkahSelesai,
+} from '@/lib/storage/rencana-store';
+import {
+  formatSisaHariLabel,
+  formatTanggalIndonesia,
+  hitungSisaHari,
+} from '@/lib/utils/format';
+
+interface PetaUrusanViewProps {
+  rencanaAwal: RencanaTersimpan;
+}
+
+interface PesanChatLangkah {
+  peran: 'warga' | 'asisten';
+  teks: string;
+}
+
+export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
+  const [rencana, setRencana] = useState<RencanaTersimpan>(rencanaAwal);
+  const [modeUrutan, setModeUrutan] = useState<'dag' | 'prioritas'>('dag');
+  const [tabTampilan, setTabTampilan] = useState<'langkah' | 'berkas'>('langkah');
+  const [selectedProcId, setSelectedProcId] = useState<string>(
+    rencanaAwal.hasilPeta.langkah[0]?.prosedur.id ?? ''
+  );
+
+  // State F4 Chat per Langkah
+  const [chatTerbuka, setChatTerbuka] = useState(false);
+  const [inputChat, setInputChat] = useState('');
+  const [memuatChat, setMemuatChat] = useState(false);
+  const [riwayatChat, setRiwayatChat] = useState<
+    Record<string, PesanChatLangkah[]>
+  >({});
+
+  // State Laporan Perbedaan Syarat
+  const [laporTerbuka, setLaporTerbuka] = useState(false);
+  const [deskripsiLaporan, setDeskripsiLaporan] = useState('');
+  const [sumberLaporan, setSumberLaporan] = useState('');
+  const [statusKirimLaporan, setStatusKirimLaporan] = useState<string | null>(
+    null
+  );
+
+  const infoPeristiwa = PERISTIWA_LIST.find(
+    (p) => p.id === rencana.inputRencana.peristiwa_id
+  );
+
+  const langkahDitampilkan = useMemo(() => {
+    const salinan = [...rencana.hasilPeta.langkah];
+    if (modeUrutan === 'prioritas') {
+      salinan.sort((a, b) => {
+        const ta =
+          a.prosedur.tenggat_hari_dari_kejadian ?? Number.MAX_SAFE_INTEGER;
+        const tb =
+          b.prosedur.tenggat_hari_dari_kejadian ?? Number.MAX_SAFE_INTEGER;
+        if (ta !== tb) return ta - tb;
+        return a.urutan - b.urutan;
+      });
+    }
+    return salinan;
+  }, [rencana.hasilPeta.langkah, modeUrutan]);
+
+  const langkahAktif =
+    langkahDitampilkan.find((l) => l.prosedur.id === selectedProcId) ??
+    langkahDitampilkan[0];
+
+  const instansiAktif = langkahAktif
+    ? INSTANSI_LIST.find((i) => i.id === langkahAktif.prosedur.instansi_id)
+    : undefined;
+
+  const totalLangkah = rencana.hasilPeta.langkah.length;
+  const jumlahSelesai = rencana.hasilPeta.langkah.filter((l) =>
+    rencana.langkahSelesaiIds.includes(l.prosedur.id)
+  ).length;
+  const persenSelesai =
+    totalLangkah > 0 ? Math.round((jumlahSelesai / totalLangkah) * 100) : 0;
+
+  const langkahBerikutnya = rencana.hasilPeta.langkah.find(
+    (l) => !rencana.langkahSelesaiIds.includes(l.prosedur.id)
+  );
+
+  const handleToggleSelesai = (prosedurId: string) => {
+    const updated = toggleLangkahSelesai(rencana.id, prosedurId);
+    if (updated) setRencana(updated);
+  };
+
+  const handleToggleDokumen = (prosedurId: string, dokumenId: string) => {
+    const updated = toggleDokumenTercentang(rencana.id, prosedurId, dokumenId);
+    if (updated) setRencana(updated);
+  };
+
+  const handleKirimChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!langkahAktif || !inputChat.trim() || memuatChat) return;
+    const pertanyaan = inputChat.trim();
+    const procId = langkahAktif.prosedur.id;
+    setInputChat('');
+    setMemuatChat(true);
+
+    setRiwayatChat((prev) => ({
+      ...prev,
+      [procId]: [...(prev[procId] ?? []), { peran: 'warga', teks: pertanyaan }],
+    }));
+
+    try {
+      const res = await fetch('/api/step-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prosedurId: procId, pertanyaan }),
+      });
+      const data = await res.json();
+      setRiwayatChat((prev) => ({
+        ...prev,
+        [procId]: [
+          ...(prev[procId] ?? []),
+          {
+            peran: 'asisten',
+            teks:
+              data.jawaban ??
+              'Maaf, informasi langkah tersebut belum tersedia saat ini.',
+          },
+        ],
+      }));
+    } catch {
+      setRiwayatChat((prev) => ({
+        ...prev,
+        [procId]: [
+          ...(prev[procId] ?? []),
+          {
+            peran: 'asisten',
+            teks: 'Koneksi ke server terganggu. Silakan periksa detail dokumen resmi pada panel di atas.',
+          },
+        ],
+      }));
+    } finally {
+      setMemuatChat(false);
+    }
+  };
+
+  const handleKirimLaporan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!langkahAktif || deskripsiLaporan.trim().length < 10) return;
+    try {
+      const res = await fetch('/api/laporan-perubahan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prosedurId: langkahAktif.prosedur.id,
+          prosedurNama: langkahAktif.prosedur.nama,
+          deskripsiPerbedaan: deskripsiLaporan,
+          sumberInformasi: sumberLaporan || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (data.berhasil && data.laporan) {
+        tambahLaporanPerubahan(data.laporan);
+        setStatusKirimLaporan(data.pesan);
+        setDeskripsiLaporan('');
+        setSumberLaporan('');
+      } else {
+        setStatusKirimLaporan(data.error ?? 'Gagal mengirim laporan.');
+      }
+    } catch {
+      setStatusKirimLaporan('Gagal terhubung ke server.');
+    }
+  };
+
+  const handleCetakPdf = () => {
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
+  };
+
+  const sisaHariAktif = langkahAktif
+    ? hitungSisaHari(langkahAktif.tenggat_kalender)
+    : null;
+
+  const templateTerkait = langkahAktif?.prosedur.template_ids
+    ? TEMPLATE_SURAT_LIST.filter((t) =>
+        langkahAktif.prosedur.template_ids?.includes(t.id)
+      )
+    : [];
+
+  return (
+    <div className="space-y-6">
+      {/* Header status rencana */}
+      <div className="surface-card rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 border-b border-[rgba(17,24,39,0.08)] pb-5 md:flex-row md:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/app/riwayat"
+                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#4b5565] hover:text-[#111827] no-print"
+              >
+                <ArrowLeft size={15} strokeWidth={1.5} />
+                Riwayat
+              </Link>
+              <span className="text-[#cbd5e1] no-print">/</span>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#dcfce7] px-2.5 py-1 text-[12px] font-medium text-[#166534]">
+                <CheckCircle2 size={14} strokeWidth={1.5} />
+                Peta Urusan Siap
+              </span>
+              {rencana.inputRencana.kecamatan_malang && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-[#eceff4] px-2.5 py-1 text-[12px] font-medium text-[#4b5565]">
+                  <MapPin size={13} strokeWidth={1.5} />
+                  Kec. {rencana.inputRencana.kecamatan_malang}
+                </span>
+              )}
+            </div>
+            <h1 className="mt-2.5 text-[22px] font-medium tracking-[-0.02em] text-[#111827] sm:text-[26px]">
+              {rencana.judul || infoPeristiwa?.nama || 'Peta Urusan Anda'}
+            </h1>
+            <p className="mt-1 max-w-3xl text-[14px] text-[#4b5565]">
+              “{rencana.narasiTersamarkan}”
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 no-print">
+            <Link
+              href={`/app/buat?peristiwa=${rencana.inputRencana.peristiwa_id}`}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3.5 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#f5f7fa]"
+            >
+              Ubah Cerita
+            </Link>
+            <button
+              type="button"
+              onClick={handleCetakPdf}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#1d4ed8] px-4 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#1e40af]"
+            >
+              <Printer size={15} strokeWidth={1.5} />
+              Unduh PDF / Cetak
+            </button>
+          </div>
+        </div>
+
+        {/* Ringkasan metrik + Progress bar */}
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl bg-[#f5f7fa] p-4">
+            <p className="text-[12px] text-[#6b7487]">Progres Penyelesaian</p>
+            <div className="mt-1.5 flex items-baseline justify-between">
+              <p className="font-mono-tabular text-[22px] font-medium text-[#111827]">
+                {jumlahSelesai}/{totalLangkah} langkah
+              </p>
+              <span className="font-mono-tabular text-[13px] font-medium text-[#1d4ed8]">
+                {persenSelesai}%
+              </span>
+            </div>
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
+              <div
+                className="h-full rounded-full bg-[#1d4ed8] transition-[width] duration-300"
+                style={{ width: `${persenSelesai}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-[#f5f7fa] p-4">
+            <p className="text-[12px] text-[#6b7487]">Estimasi Jalur Kritis</p>
+            <p className="font-mono-tabular mt-1.5 text-[22px] font-medium text-[#111827]">
+              {rencana.hasilPeta.estimasi_hari_total} hari kerja
+            </p>
+            <p className="mt-1 text-[12px] text-[#4b5565]">
+              Tahap paralel dijalankan bersamaan
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-[#f5f7fa] p-4">
+            <p className="text-[12px] text-[#6b7487]">Tenggat Terdekat</p>
+            <p className="font-mono-tabular mt-1.5 text-[22px] font-medium text-[#111827]">
+              {rencana.hasilPeta.tenggat_terdekat
+                ? formatTanggalIndonesia(rencana.hasilPeta.tenggat_terdekat)
+                : 'Fleksibel'}
+            </p>
+            <p className="mt-1 text-[12px] text-[#4b5565]">
+              {rencana.inputRencana.tanggal_kejadian
+                ? `Kejadian ${formatTanggalIndonesia(
+                    rencana.inputRencana.tanggal_kejadian
+                  )}`
+                : 'Isi tanggal kejadian untuk kalender pasti'}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-[#f5f7fa] p-4">
+            <p className="text-[12px] text-[#6b7487]">Langkah Berikutnya</p>
+            <p className="mt-1.5 truncate text-[15px] font-medium text-[#111827]">
+              {langkahBerikutnya
+                ? `${langkahBerikutnya.urutan}. ${langkahBerikutnya.prosedur.nama}`
+                : 'Semua langkah selesai'}
+            </p>
+            <p className="mt-1 text-[12px] text-[#4b5565]">
+              {langkahBerikutnya
+                ? langkahBerikutnya.prosedur.instansi_nama
+                : 'Seluruh dokumen utama telah ditandai selesai'}
+            </p>
+          </div>
+        </div>
+
+        {/* Kontrol Mode Tampilan */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1 no-print">
+          <div className="inline-flex rounded-lg border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-1">
+            <button
+              type="button"
+              onClick={() => setTabTampilan('langkah')}
+              className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                tabTampilan === 'langkah'
+                  ? 'bg-white text-[#111827] shadow-xs'
+                  : 'text-[#4b5565] hover:text-[#111827]'
+              }`}
+            >
+              Peta Langkah ({totalLangkah})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTabTampilan('berkas')}
+              className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                tabTampilan === 'berkas'
+                  ? 'bg-white text-[#111827] shadow-xs'
+                  : 'text-[#4b5565] hover:text-[#111827]'
+              }`}
+            >
+              Berkas Sekali Jalan ({rencana.hasilPeta.berkas_sekali_jalan.length} Instansi)
+            </button>
+          </div>
+
+          {tabTampilan === 'langkah' && (
+            <div className="flex items-center gap-2 text-[13px]">
+              <span className="text-[#6b7487]">Urutan:</span>
+              <div className="inline-flex rounded-lg border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-1">
+                <button
+                  type="button"
+                  onClick={() => setModeUrutan('dag')}
+                  className={`rounded-md px-2.5 py-1 text-[12px] font-medium ${
+                    modeUrutan === 'dag'
+                      ? 'bg-[#1d4ed8] text-white'
+                      : 'text-[#4b5565]'
+                  }`}
+                >
+                  Urutan Syarat (DAG)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModeUrutan('prioritas')}
+                  className={`rounded-md px-2.5 py-1 text-[12px] font-medium ${
+                    modeUrutan === 'prioritas'
+                      ? 'bg-[#1d4ed8] text-white'
+                      : 'text-[#4b5565]'
+                  }`}
+                >
+                  Prioritas Tenggat
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Mode 1: Peta Langkah Split View */}
+      {tabTampilan === 'langkah' && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Kolom kiri: Connected Route Rail */}
+          <div className="space-y-4 lg:col-span-5">
+            <div className="surface-card rounded-2xl p-4 sm:p-5">
+              <div className="flex items-center justify-between border-b border-[rgba(17,24,39,0.08)] pb-3">
+                <h2 className="text-[15px] font-medium text-[#111827]">
+                  Urutan Langkah Resmi
+                </h2>
+                <span className="font-mono-tabular text-[12px] text-[#6b7487]">
+                  {totalLangkah} prosedur
+                </span>
+              </div>
+
+              <div className="relative mt-4 space-y-2">
+                {langkahDitampilkan.map((item, idx) => {
+                  const selesai = rencana.langkahSelesaiIds.includes(
+                    item.prosedur.id
+                  );
+                  const terpilih =
+                    langkahAktif?.prosedur.id === item.prosedur.id;
+
+                  return (
+                    <div key={item.prosedur.id} className="relative">
+                      {/* Garis penghubung rute antar langkah */}
+                      {idx < langkahDitampilkan.length - 1 && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-[21px] top-11 bottom-[-10px] w-[1.5px] bg-[#dbe4f3]"
+                        />
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedProcId(item.prosedur.id);
+                          setStatusKirimLaporan(null);
+                        }}
+                        className={`relative flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition-colors duration-150 ${
+                          terpilih
+                            ? 'border-[#1d4ed8] bg-[#eff4ff]/70'
+                            : 'border-[rgba(17,24,39,0.08)] bg-white hover:bg-[#f5f7fa]'
+                        }`}
+                      >
+                        <span
+                          className={`font-mono-tabular relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-medium ${
+                            selesai
+                              ? 'bg-[#16a34a] text-white'
+                              : terpilih
+                                ? 'bg-[#1d4ed8] text-white'
+                                : 'bg-[#eceff4] text-[#111827]'
+                          }`}
+                        >
+                          {selesai ? (
+                            <Check size={14} strokeWidth={2} />
+                          ) : (
+                            item.urutan
+                          )}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono-tabular text-[11px] font-medium text-[#6b7487]">
+                              Tahap {item.tahap_level}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {selesai ? (
+                                <span className="rounded bg-[#dcfce7] px-2 py-0.5 text-[11px] font-medium text-[#166534]">
+                                  Selesai
+                                </span>
+                              ) : item.kondisional ? (
+                                <span className="rounded bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#92400e]">
+                                  Kondisional
+                                </span>
+                              ) : item.prosedur.wajib === false ? (
+                                <span className="rounded bg-[#eceff4] px-2 py-0.5 text-[11px] font-medium text-[#4b5565]">
+                                  Opsional
+                                </span>
+                              ) : (
+                                <span className="rounded bg-[#fee2e2] px-2 py-0.5 text-[11px] font-medium text-[#991b1b]">
+                                  Wajib
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <p className="mt-1 text-[14px] font-medium text-[#111827]">
+                            {item.prosedur.nama}
+                          </p>
+                          <p className="mt-0.5 truncate text-[12px] text-[#4b5565]">
+                            {item.prosedur.instansi_nama}
+                          </p>
+                          <p className="font-mono-tabular mt-1.5 text-[11px] text-[#6b7487]">
+                            Estimasi {item.prosedur.estimasi_hari} hari ·{' '}
+                            {item.prosedur.biaya}
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Ringkasan Dokumen Awal */}
+            <div className="surface-card rounded-2xl p-4 sm:p-5">
+              <h3 className="text-[14px] font-medium text-[#111827]">
+                Dokumen Utama yang Perlu Disiapkan Sejak Awal
+              </h3>
+              <ul className="mt-3 space-y-2">
+                {rencana.hasilPeta.dokumen_utama.map((dok) => (
+                  <li
+                    key={dok.id}
+                    className="flex items-start gap-2.5 text-[13px] text-[#4b5565]"
+                  >
+                    <FileText
+                      size={15}
+                      strokeWidth={1.5}
+                      className="mt-0.5 shrink-0 text-[#1d4ed8]"
+                    />
+                    <span>
+                      <strong className="font-medium text-[#111827]">
+                        {dok.nama}
+                      </strong>{' '}
+                      ({dok.format_dokumen})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Kolom kanan: Detail Langkah Aktif */}
+          <div className="lg:col-span-7">
+            {langkahAktif && (
+              <div className="surface-card rounded-2xl p-5 sm:p-6">
+                {/* Header langkah */}
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[rgba(17,24,39,0.08)] pb-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono-tabular rounded-md bg-[#eff4ff] px-2.5 py-1 text-[12px] font-medium text-[#1d4ed8]">
+                        Langkah {langkahAktif.urutan} dari {totalLangkah} · Tahap{' '}
+                        {langkahAktif.tahap_level}
+                      </span>
+                      <span className="rounded-md bg-[#eceff4] px-2.5 py-1 text-[12px] font-medium text-[#4b5565]">
+                        Kanal:{' '}
+                        {langkahAktif.prosedur.kanal === 'hybrid'
+                          ? 'Daring & Tatap Muka'
+                          : langkahAktif.prosedur.kanal === 'online'
+                            ? 'Daring'
+                            : 'Tatap Muka'}
+                      </span>
+                    </div>
+                    <h2 className="mt-2.5 text-[20px] font-medium tracking-[-0.01em] text-[#111827] sm:text-[22px]">
+                      {langkahAktif.prosedur.nama}
+                    </h2>
+                    <p className="mt-1 text-[14px] leading-relaxed text-[#4b5565]">
+                      {langkahAktif.prosedur.ringkasan}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleToggleSelesai(langkahAktif.prosedur.id)
+                    }
+                    className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-[13px] font-medium transition-colors duration-150 no-print ${
+                      rencana.langkahSelesaiIds.includes(
+                        langkahAktif.prosedur.id
+                      )
+                        ? 'bg-[#16a34a] text-white hover:bg-[#15803d]'
+                        : 'bg-[#1d4ed8] text-white hover:bg-[#1e40af]'
+                    }`}
+                  >
+                    <Check size={16} strokeWidth={1.5} />
+                    {rencana.langkahSelesaiIds.includes(
+                      langkahAktif.prosedur.id
+                    )
+                      ? 'Sudah Selesai'
+                      : 'Tandai Selesai'}
+                  </button>
+                </div>
+
+                {/* Banner Kondisional apabila jawaban sebelumnya "Tidak tahu" */}
+                {langkahAktif.kondisional && (
+                  <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#fcd34d] bg-[#fffbeb] p-4">
+                    <HelpCircle
+                      size={18}
+                      strokeWidth={1.5}
+                      className="mt-0.5 shrink-0 text-[#b45309]"
+                    />
+                    <div className="text-[13px]">
+                      <p className="font-medium text-[#92400e]">
+                        Langkah Kondisional (Perlu Verifikasi Awal)
+                      </p>
+                      <p className="mt-0.5 leading-relaxed text-[#78350f]">
+                        {langkahAktif.prosedur.kondisi_tidak_tahu_hint ??
+                          'Karena informasi kondisi belum dipastikan, langkah ini tetap ditampilkan agar tidak terlewat. Pastikan kecocokan syaratnya sebelum datang ke loket.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tenggat & Estimasi */}
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-3.5">
+                    <div className="flex items-center gap-2 text-[12px] font-medium text-[#6b7487]">
+                      <Clock size={14} strokeWidth={1.5} />
+                      <span>Tenggat Pelaporan Resmi</span>
+                    </div>
+                    <p className="font-mono-tabular mt-1 text-[15px] font-medium text-[#111827]">
+                      {langkahAktif.tenggat_kalender
+                        ? formatTanggalIndonesia(langkahAktif.tenggat_kalender)
+                        : langkahAktif.prosedur.tenggat_hari_dari_kejadian !==
+                            null
+                          ? `${langkahAktif.prosedur.tenggat_hari_dari_kejadian} hari sejak kejadian`
+                          : 'Fleksibel'}
+                    </p>
+                    {sisaHariAktif !== null && (
+                      <p className="font-mono-tabular mt-0.5 text-[12px] text-[#b45309]">
+                        {formatSisaHariLabel(sisaHariAktif)}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-3.5">
+                    <div className="flex items-center gap-2 text-[12px] font-medium text-[#6b7487]">
+                      <ShieldCheck size={14} strokeWidth={1.5} />
+                      <span>Biaya & Estimasi Proses</span>
+                    </div>
+                    <p className="font-mono-tabular mt-1 text-[15px] font-medium text-[#111827]">
+                      {langkahAktif.prosedur.biaya}
+                    </p>
+                    <p className="font-mono-tabular mt-0.5 text-[12px] text-[#4b5565]">
+                      Estimasi {langkahAktif.prosedur.estimasi_hari} hari kerja
+                    </p>
+                  </div>
+                </div>
+
+                {/* Checklist Dokumen yang Dibutuhkan */}
+                <div className="mt-6">
+                  <h3 className="text-[14px] font-medium text-[#111827]">
+                    Dokumen yang Dibutuhkan (Klik untuk centang persiapan)
+                  </h3>
+                  <div className="mt-2.5 space-y-2">
+                    {langkahAktif.prosedur.syarat_dokumen.map((dok) => {
+                      const tercentang = (
+                        rencana.dokumenTercentang[langkahAktif.prosedur.id] ??
+                        []
+                      ).includes(dok.id);
+                      return (
+                        <button
+                          key={dok.id}
+                          type="button"
+                          onClick={() =>
+                            handleToggleDokumen(
+                              langkahAktif.prosedur.id,
+                              dok.id
+                            )
+                          }
+                          className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors duration-150 ${
+                            tercentang
+                              ? 'border-[#86efac] bg-[#f0fdf4]'
+                              : 'border-[rgba(17,24,39,0.08)] bg-white hover:bg-[#f5f7fa]'
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                              tercentang
+                                ? 'border-[#16a34a] bg-[#16a34a] text-white'
+                                : 'border-[#cbd5e1] bg-white'
+                            }`}
+                          >
+                            {tercentang && <Check size={13} strokeWidth={2} />}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span
+                                className={`text-[14px] font-medium ${
+                                  tercentang
+                                    ? 'text-[#166534] line-through'
+                                    : 'text-[#111827]'
+                                }`}
+                              >
+                                {dok.nama}
+                              </span>
+                              <span className="font-mono-tabular rounded bg-[#eceff4] px-2 py-0.5 text-[11px] text-[#4b5565]">
+                                {dok.format_dokumen}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[12px] text-[#4b5565]">
+                              {dok.keterangan}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Dokumen Keluaran */}
+                {langkahAktif.prosedur.hasil_dokumen.length > 0 && (
+                  <div className="mt-5 rounded-xl border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-4">
+                    <h3 className="text-[13px] font-medium text-[#111827]">
+                      Dokumen Hasil dari Langkah Ini
+                    </h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {langkahAktif.prosedur.hasil_dokumen.map((hasil) => (
+                        <span
+                          key={hasil.id}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(17,24,39,0.08)] bg-white px-3 py-1.5 text-[13px] text-[#111827]"
+                        >
+                          <FolderCheck
+                            size={14}
+                            strokeWidth={1.5}
+                            className="text-[#16a34a]"
+                          />
+                          {hasil.nama}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Langkah Praktis */}
+                {langkahAktif.prosedur.langkah_praktis && (
+                  <div className="mt-6">
+                    <h3 className="text-[14px] font-medium text-[#111827]">
+                      Panduan Pelaksanaan di Lapangan
+                    </h3>
+                    <ol className="mt-2.5 space-y-2">
+                      {langkahAktif.prosedur.langkah_praktis.map(
+                        (teks, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[#4b5565]"
+                          >
+                            <span className="font-mono-tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eceff4] text-[11px] font-medium text-[#111827]">
+                              {idx + 1}
+                            </span>
+                            <span>{teks}</span>
+                          </li>
+                        )
+                      )}
+                    </ol>
+                  </div>
+                )}
+
+                {/* Lokasi & Cara Pengurusan */}
+                <div className="mt-6 rounded-xl border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-4">
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div>
+                      <h3 className="flex items-center gap-2 text-[14px] font-medium text-[#111827]">
+                        <MapPin
+                          size={15}
+                          strokeWidth={1.5}
+                          className="text-[#1d4ed8]"
+                        />
+                        {instansiAktif?.nama ??
+                          langkahAktif.prosedur.instansi_nama}
+                      </h3>
+                      <p className="mt-1 text-[13px] text-[#4b5565]">
+                        {instansiAktif?.alamat ?? 'Kota Malang'}
+                      </p>
+                      <p className="mt-1 text-[12px] text-[#6b7487]">
+                        Jam layanan:{' '}
+                        {instansiAktif?.jam_layanan ??
+                          'Senin - Jumat 08.00 - 15.00 WIB'}
+                      </p>
+                      {instansiAktif?.kontak && (
+                        <p className="mt-0.5 text-[12px] text-[#6b7487]">
+                          Kontak: {instansiAktif.kontak}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 no-print">
+                      {instansiAktif?.maps_url && (
+                        <a
+                          href={instansiAktif.maps_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[12px] font-medium text-[#111827] hover:bg-[#eceff4]"
+                        >
+                          Buka di Maps
+                          <ExternalLink size={13} strokeWidth={1.5} />
+                        </a>
+                      )}
+                      {langkahAktif.prosedur.tautan_online && (
+                        <a
+                          href={langkahAktif.prosedur.tautan_online}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-3 text-[12px] font-medium text-white hover:bg-[#1e40af]"
+                        >
+                          Portal Resmi
+                          <ExternalLink size={13} strokeWidth={1.5} />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Template Surat Terkait */}
+                {templateTerkait.length > 0 && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(17,24,39,0.08)] bg-white p-3.5 no-print">
+                    <div>
+                      <p className="text-[13px] font-medium text-[#111827]">
+                        Template Surat Siap Pakai Tersedia
+                      </p>
+                      <p className="text-[12px] text-[#4b5565]">
+                        {templateTerkait.map((t) => t.judul).join(', ')}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/app/template?id=${templateTerkait[0].id}`}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(17,24,39,0.12)] bg-[#f5f7fa] px-3 text-[12px] font-medium text-[#111827] hover:bg-[#eceff4]"
+                    >
+                      Buka Template
+                      <ArrowRight size={13} strokeWidth={1.5} />
+                    </Link>
+                  </div>
+                )}
+
+                {/* Sumber Resmi & Aksi Bantuan / Lapor */}
+                <div className="mt-6 border-t border-[rgba(17,24,39,0.08)] pt-4">
+                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="space-y-1">
+                      <p className="text-[12px] font-medium text-[#6b7487]">
+                        Rujukan Regulasi Resmi
+                      </p>
+                      {langkahAktif.prosedur.sumber_resmi?.map((s) => (
+                        <a
+                          key={s.id}
+                          href={s.tautan_resmi}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1.5 text-[13px] font-medium text-[#1d4ed8] hover:underline"
+                        >
+                          <span>{s.judul}</span>
+                          <ExternalLink size={13} strokeWidth={1.5} />
+                        </a>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 no-print">
+                      <button
+                        type="button"
+                        onClick={() => setChatTerbuka((v) => !v)}
+                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
+                      >
+                        <MessageSquare size={15} strokeWidth={1.5} />
+                        Tanya Langkah Ini
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLaporTerbuka((v) => !v)}
+                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#4b5565] hover:bg-[#f5f7fa] hover:text-[#111827]"
+                      >
+                        <Flag size={15} strokeWidth={1.5} />
+                        Lapor Perbedaan Syarat
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* F4: Panel Chat per Langkah */}
+                  {chatTerbuka && (
+                    <div className="mt-4 rounded-xl border border-[rgba(17,24,39,0.1)] bg-[#f5f7fa] p-4 no-print">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[13px] font-medium text-[#111827]">
+                          Asisten Khusus: {langkahAktif.prosedur.nama}
+                        </p>
+                        <span className="text-[11px] text-[#6b7487]">
+                          PII otomatis disamarkan
+                        </span>
+                      </div>
+
+                      <div className="mt-3 max-h-56 space-y-2.5 overflow-y-auto">
+                        {(riwayatChat[langkahAktif.prosedur.id] ?? []).length ===
+                        0 ? (
+                          <div className="flex flex-wrap gap-2">
+                            {[
+                              'Apakah layanan ini gratis?',
+                              'Jam buka loket & lokasi?',
+                              'Dokumen apa yang wajib dibawa?',
+                            ].map((saran) => (
+                              <button
+                                key={saran}
+                                type="button"
+                                onClick={() => setInputChat(saran)}
+                                className="rounded-lg border border-[rgba(17,24,39,0.08)] bg-white px-3 py-1.5 text-[12px] text-[#4b5565] hover:text-[#111827]"
+                              >
+                                {saran}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          (riwayatChat[langkahAktif.prosedur.id] ?? []).map(
+                            (msg, i) => (
+                              <div
+                                key={i}
+                                className={`rounded-lg p-3 text-[13px] whitespace-pre-line ${
+                                  msg.peran === 'warga'
+                                    ? 'ml-8 bg-[#1d4ed8] text-white'
+                                    : 'mr-8 border border-[rgba(17,24,39,0.08)] bg-white text-[#111827]'
+                                }`}
+                              >
+                                {msg.teks}
+                              </div>
+                            )
+                          )
+                        )}
+                      </div>
+
+                      <form
+                        onSubmit={handleKirimChat}
+                        className="mt-3 flex gap-2"
+                      >
+                        <input
+                          type="text"
+                          value={inputChat}
+                          onChange={(e) => setInputChat(e.target.value)}
+                          placeholder="Tanyakan syarat, biaya, atau jam layanan"
+                          className="h-9 flex-1 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] text-[#111827] placeholder:text-[#6b7487] focus:border-[#1d4ed8] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={memuatChat || !inputChat.trim()}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-3.5 text-[13px] font-medium text-white disabled:opacity-50"
+                        >
+                          <Send size={14} strokeWidth={1.5} />
+                          Kirim
+                        </button>
+                      </form>
+                    </div>
+                  )}
+
+                  {/* Form Lapor Perbedaan Syarat */}
+                  {laporTerbuka && (
+                    <form
+                      onSubmit={handleKirimLaporan}
+                      className="mt-4 rounded-xl border border-[rgba(17,24,39,0.1)] bg-[#f5f7fa] p-4 no-print"
+                    >
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle
+                          size={16}
+                          strokeWidth={1.5}
+                          className="mt-0.5 text-[#b45309]"
+                        />
+                        <div>
+                          <p className="text-[13px] font-medium text-[#111827]">
+                            Laporkan Perbedaan Syarat Lapangan
+                          </p>
+                          <p className="text-[12px] text-[#4b5565]">
+                            Bantu kami menjaga akurasi SOP Kota Malang tanpa
+                            menyertakan data identitas pribadi Anda.
+                          </p>
+                        </div>
+                      </div>
+
+                      <textarea
+                        rows={3}
+                        value={deskripsiLaporan}
+                        onChange={(e) => setDeskripsiLaporan(e.target.value)}
+                        placeholder="Jelaskan syarat atau jam layanan yang berbeda saat Anda mengurus di loket"
+                        className="mt-3 w-full rounded-lg border border-[rgba(17,24,39,0.12)] bg-white p-3 text-[13px] text-[#111827] placeholder:text-[#6b7487] focus:border-[#1d4ed8] focus:outline-none"
+                      />
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          value={sumberLaporan}
+                          onChange={(e) => setSumberLaporan(e.target.value)}
+                          placeholder="Lokasi loket atau tanggal kunjungan (opsional)"
+                          className="h-9 flex-1 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] text-[#111827] placeholder:text-[#6b7487] focus:border-[#1d4ed8] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={deskripsiLaporan.trim().length < 10}
+                          className="inline-flex h-9 items-center justify-center rounded-lg bg-[#111827] px-4 text-[13px] font-medium text-white disabled:opacity-50"
+                        >
+                          Kirim Laporan
+                        </button>
+                      </div>
+                      {statusKirimLaporan && (
+                        <p className="mt-2 text-[12px] font-medium text-[#166534]">
+                          {statusKirimLaporan}
+                        </p>
+                      )}
+                    </form>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mode 2: Berkas Sekali Jalan per Instansi */}
+      {tabTampilan === 'berkas' && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {rencana.hasilPeta.berkas_sekali_jalan.map((inst) => (
+            <div key={inst.instansi_id} className="surface-card rounded-2xl p-5">
+              <div className="flex items-start justify-between gap-3 border-b border-[rgba(17,24,39,0.08)] pb-3">
+                <div>
+                  <span className="font-mono-tabular text-[12px] font-medium text-[#1d4ed8]">
+                    Untuk Langkah {inst.langkah_urutan.join(' & ')}
+                  </span>
+                  <h3 className="mt-1 text-[16px] font-medium text-[#111827]">
+                    {inst.instansi_nama}
+                  </h3>
+                </div>
+                <span className="font-mono-tabular rounded-md bg-[#eceff4] px-2.5 py-1 text-[12px] text-[#4b5565]">
+                  {inst.dokumen_unik.length} berkas
+                </span>
+              </div>
+
+              <ul className="mt-4 space-y-2.5">
+                {inst.dokumen_unik.map((dok) => (
+                  <li
+                    key={dok.id}
+                    className="flex items-start justify-between gap-3 text-[13px]"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <CheckCircle2
+                        size={15}
+                        strokeWidth={1.5}
+                        className="mt-0.5 shrink-0 text-[#1d4ed8]"
+                      />
+                      <div>
+                        <p className="font-medium text-[#111827]">{dok.nama}</p>
+                        <p className="text-[12px] text-[#6b7487]">
+                          {dok.keterangan}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="font-mono-tabular shrink-0 rounded bg-[#f5f7fa] px-2 py-0.5 text-[11px] text-[#4b5565]">
+                      {dok.format_dokumen}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
