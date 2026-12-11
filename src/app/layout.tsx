@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { MotionProvider } from '@/components/ui/MotionPrimitives';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -32,8 +33,8 @@ export default function RootLayout({
       lang="id"
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#f5f7fa] text-[#111827] antialiased">
-        {children}
+      <body className="min-h-screen bg-[#f4f7fc] text-[#111827] antialiased">
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

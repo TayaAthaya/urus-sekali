@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #f5f7fa;
+  --bg-page: #f4f7fc;
   --bg-surface: #ffffff;
-  --bg-raised: #eceff4;
-  --border-hairline: rgba(17, 24, 39, 0.08);
-  --border-strong: rgba(17, 24, 39, 0.14);
+  --bg-raised: #eef2f8;
+  --border-hairline: rgba(226, 232, 240, 0.7);
+  --border-strong: rgba(203, 213, 225, 0.9);
   --text-primary: #111827;
   --text-secondary: #4b5565;
   --text-muted: #6b7487;
@@ -57,7 +57,7 @@
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+  box-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.05);
 }
 
 .surface-raised {
@@ -106,6 +106,11 @@
 
   .print-only {
     display: block !important;
+  }
+
+  .motion-print-visible {
+    opacity: 1 !important;
+    transform: none !important;
   }
 
   .surface-card {

@@ -102,10 +102,10 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
                   key={item.href}
                   href={item.href}
                   onClick={() => tutupSetelahKlik && setSidebarTerbuka(false)}
-                  className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] font-medium transition-colors duration-150 ${
+                  className={`flex h-9 items-center gap-2.5 rounded-xl px-3 text-[14px] font-medium transition-colors duration-150 ${
                     aktif
                       ? 'bg-[#eff4ff] text-[#1d4ed8]'
-                      : 'text-[#4b5565] hover:bg-[#eceff4] hover:text-[#111827]'
+                      : 'text-[#4b5565] hover:bg-[#f4f7fc] hover:text-[#111827]'
                   }`}
                 >
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center">
@@ -131,10 +131,10 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
                   key={item.href}
                   href={item.href}
                   onClick={() => tutupSetelahKlik && setSidebarTerbuka(false)}
-                  className={`flex h-9 items-center justify-between rounded-lg px-2.5 text-[14px] font-medium transition-colors duration-150 ${
+                  className={`flex h-9 items-center justify-between rounded-xl px-3 text-[14px] font-medium transition-colors duration-150 ${
                     aktif
                       ? 'bg-[#eff4ff] text-[#1d4ed8]'
-                      : 'text-[#4b5565] hover:bg-[#eceff4] hover:text-[#111827]'
+                      : 'text-[#4b5565] hover:bg-[#f4f7fc] hover:text-[#111827]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -144,7 +144,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
                     <span>{item.label}</span>
                   </span>
                   {item.href === '/app/notifikasi' && jumlahTenggatAktif > 0 && (
-                    <span className="font-mono-tabular rounded bg-[#eceff4] px-1.5 py-0.5 text-[11px] text-[#111827]">
+                    <span className="font-mono-tabular rounded-full bg-[#eef2f8] px-2 py-0.5 text-[11px] text-[#111827]">
                       {jumlahTenggatAktif}
                     </span>
                   )}
@@ -155,7 +155,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
         </div>
       </div>
 
-      <div className="mt-6 rounded-xl border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-4">
+      <div className="mt-6 rounded-2xl border border-slate-200/70 bg-[#f4f7fc] p-4">
         <p className="text-[13px] font-medium text-[#111827]">
           Prinsip Privasi UU PDP
         </p>
@@ -165,7 +165,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
         <Link
           href="/app/panduan"
           onClick={() => tutupSetelahKlik && setSidebarTerbuka(false)}
-          className="mt-3 inline-flex h-8 w-full items-center justify-center rounded-lg border border-[rgba(17,24,39,0.1)] bg-white text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#eceff4]"
+          className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-xl border border-slate-200/80 bg-white text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#eef2f8]"
         >
           Pusat Bantuan
         </Link>
@@ -174,9 +174,9 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f5f7fa]">
+    <div className="flex min-h-screen bg-[#f4f7fc]">
       {/* Sidebar desktop */}
-      <aside className="hidden w-64 shrink-0 border-r border-[rgba(17,24,39,0.08)] bg-white lg:block no-print">
+      <aside className="hidden w-64 shrink-0 border-r border-slate-200/70 bg-white lg:block no-print">
         <div className="sticky top-0 h-screen overflow-y-auto">
           {renderSidebarLinks(false)}
         </div>
@@ -198,13 +198,13 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
 
       {/* Kolom konten utama */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[rgba(17,24,39,0.08)] bg-white/95 px-4 backdrop-blur-sm sm:px-6 no-print">
+        <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-slate-200/70 bg-white px-4 sm:px-6 lg:px-8 no-print">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarTerbuka(true)}
               aria-label="Buka menu navigasi"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(17,24,39,0.08)] bg-white text-[#111827] lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-[#111827] lg:hidden"
             >
               <Menu size={18} strokeWidth={1.5} />
             </button>
@@ -215,11 +215,11 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/app/notifikasi"
               aria-label="Lihat pengingat tenggat"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(17,24,39,0.08)] bg-white text-[#4b5565] transition-colors duration-150 hover:bg-[#f5f7fa] hover:text-[#111827]"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/70 bg-white text-[#4b5565] transition-colors duration-150 hover:bg-[#f4f7fc] hover:text-[#111827]"
             >
               <Bell size={17} strokeWidth={1.5} />
               {jumlahTenggatAktif > 0 && (
@@ -229,7 +229,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
 
             <Link
               href="/app/pengaturan"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] px-3 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#eceff4]"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200/70 bg-[#f4f7fc] px-3 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#eef2f8]"
             >
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1d4ed8] text-[11px] font-medium text-white">
                 {pref.namaSapaan.slice(0, 1).toUpperCase()}
@@ -242,7 +242,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
           </div>
         </header>
 
-        <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 overflow-x-clip p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 overflow-x-clip p-5 sm:p-8 lg:p-10">
           {children}
         </main>
       </div>
