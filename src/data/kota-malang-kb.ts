@@ -25,7 +25,7 @@ export interface InfoInstansi {
   maps_url: string;
   kontak: string;
   layanan_unggulan: string[];
-  koordinat_relatif: { x: number; y: number }; // posisi pada peta skematik Kota Malang (0-100)
+  koordinat: { lat: number; lng: number };
 }
 
 export const PERISTIWA_LIST: InfoPeristiwa[] = [
@@ -96,7 +96,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Surat Keterangan Pindah WNI (SKPWNI)',
       'Kartu Identitas Anak (KIA)',
     ],
-    koordinat_relatif: { x: 46, y: 60 },
+    koordinat: { lat: -7.98261, lng: 112.63081 },
   },
   {
     id: 'kec-klojen',
@@ -112,7 +112,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Layanan terpadu adminduk tingkat kecamatan',
       'Legalisasi pengantar dokumen warga Klojen',
     ],
-    koordinat_relatif: { x: 35, y: 52 },
+    koordinat: { lat: -7.97639, lng: 112.62944 },
   },
   {
     id: 'kec-blimbing',
@@ -128,7 +128,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Pelayanan administrasi penduduk Kecamatan Blimbing',
       'Verifikasi berkas domisili dan surat keterangan',
     ],
-    koordinat_relatif: { x: 65, y: 24 },
+    koordinat: { lat: -7.9345, lng: 112.658 },
   },
   {
     id: 'kec-kedungkandang',
@@ -145,7 +145,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Pelayanan administrasi kependudukan Kedungkandang',
       'Penerbitan surat keterangan dan legalisasi wilayah',
     ],
-    koordinat_relatif: { x: 75, y: 74 },
+    koordinat: { lat: -8.00556, lng: 112.65556 },
   },
   {
     id: 'kec-sukun',
@@ -161,7 +161,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Pelayanan administrasi penduduk Kecamatan Sukun',
       'Pencatatan dan verifikasi surat domisili',
     ],
-    koordinat_relatif: { x: 26, y: 75 },
+    koordinat: { lat: -8.005, lng: 112.61861 },
   },
   {
     id: 'kec-lowokwaru',
@@ -177,7 +177,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Pelayanan administrasi penduduk Kecamatan Lowokwaru',
       'Koordinasi dokumen kelurahan wilayah Lowokwaru',
     ],
-    koordinat_relatif: { x: 31, y: 28 },
+    koordinat: { lat: -7.94611, lng: 112.63028 },
   },
   {
     id: 'kua-malang',
@@ -195,7 +195,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Pemeriksaan berkas N1-N4 & rekomendasi numpang nikah',
       'Penerbitan Buku Nikah resmi',
     ],
-    koordinat_relatif: { x: 56, y: 17 },
+    koordinat: { lat: -7.9325, lng: 112.653 },
   },
   {
     id: 'bpjs-kes-malang',
@@ -212,7 +212,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Pendaftaran bayi baru lahir JKN-KIS',
       'Mutasi data keluarga & pindah Fasilitas Kesehatan Tingkat Pertama',
     ],
-    koordinat_relatif: { x: 64, y: 48 },
+    koordinat: { lat: -7.9718, lng: 112.6395 },
   },
   {
     id: 'bpjs-tk-malang',
@@ -229,7 +229,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Klaim Jaminan Hari Tua (JHT) ahli waris',
       'Beasiswa anak peserta meninggal dunia',
     ],
-    koordinat_relatif: { x: 56, y: 58 },
+    koordinat: { lat: -7.9722, lng: 112.6315 },
   },
   {
     id: 'taspen-malang',
@@ -245,7 +245,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Klaim Asuransi Kematian & Uang Duka Wafat (UDW)',
       'Pengajuan Pensiun Terusan & Pensiun Janda/Duda ASN',
     ],
-    koordinat_relatif: { x: 74, y: 31 },
+    koordinat: { lat: -7.93328, lng: 112.6594 },
   },
   {
     id: 'kelurahan-malang',
@@ -262,7 +262,7 @@ export const INSTANSI_LIST: InfoInstansi[] = [
       'Pengantar Nikah (Model N1-N4)',
       'Surat Keterangan Domisili / Pengantar berkas awal',
     ],
-    koordinat_relatif: { x: 24, y: 42 },
+    koordinat: { lat: -7.9778, lng: 112.6338 },
   },
 ];
 

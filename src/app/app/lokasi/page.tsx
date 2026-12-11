@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Clock,
   ExternalLink,
@@ -10,6 +11,21 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { INSTANSI_LIST, InfoInstansi } from '@/data/kota-malang-kb';
+
+const MalangInteractiveMap = dynamic(
+  () =>
+    import('@/components/lokasi/MalangInteractiveMap').then(
+      (mod) => mod.MalangInteractiveMap
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[340px] w-full items-center justify-center rounded-xl border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] text-[13px] text-[#6b7487] sm:h-[400px]">
+        Memuat peta Kota Malang...
+      </div>
+    ),
+  }
+);
 
 const KATEGORI_FILTER: Array<{
   id: 'semua' | InfoInstansi['kategori'];
@@ -99,83 +115,23 @@ export default function LokasiPage() {
           </div>
         </div>
 
-        {/* Peta Skematik Interaktif + Detail Pilihan */}
+        {/* Peta Interaktif Kota Malang + Detail Pilihan */}
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="surface-card min-w-0 rounded-2xl p-4 sm:p-5 lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[15px] font-medium text-[#111827]">
-                Peta Sebaran Instansi Kota Malang
+                Peta Interaktif Instansi Kota Malang
               </h2>
               <span className="text-[12px] text-[#6b7487]">
-                Klik pin untuk melihat detail kantor
+                Geser, perbesar, atau klik pin pada peta
               </span>
             </div>
 
-            {/* Peta Skematik 5 Kecamatan Kota Malang */}
-            <div className="relative mt-4 aspect-[16/10] w-full overflow-hidden rounded-xl border border-[rgba(17,24,39,0.08)] bg-[#eff4ff]/60">
-              <svg
-                viewBox="0 0 100 100"
-                width="100%"
-                preserveAspectRatio="none"
-                className="absolute inset-0 h-full w-full"
-                aria-hidden="true"
-              >
-                {/* Garis sungai Brantas & arteri Kota Malang */}
-                <path
-                  d="M15 20 Q48 45 55 85"
-                  fill="none"
-                  stroke="#bfdbfe"
-                  strokeWidth="1.4"
-                />
-                <path
-                  d="M10 55 H90 M48 10 V90"
-                  fill="none"
-                  stroke="#dbeafe"
-                  strokeWidth="0.9"
-                  strokeDasharray="2 2"
-                />
-                {/* Label kecamatan */}
-                <text x="8" y="14" fill="#64748b" fontSize="3.2">
-                  Lowokwaru
-                </text>
-                <text x="75" y="14" fill="#64748b" fontSize="3.2">
-                  Blimbing
-                </text>
-                <text x="38" y="42" fill="#64748b" fontSize="3.2">
-                  Klojen (Pusat)
-                </text>
-                <text x="8" y="90" fill="#64748b" fontSize="3.2">
-                  Sukun
-                </text>
-                <text x="66" y="90" fill="#64748b" fontSize="3.2">
-                  Kedungkandang
-                </text>
-              </svg>
-
-              {daftarTersaring.map((inst, idx) => {
-                const aktif = instansiTerpilih?.id === inst.id;
-                return (
-                  <button
-                    key={inst.id}
-                    type="button"
-                    onClick={() => setSelectedId(inst.id)}
-                    aria-label={inst.nama}
-                    title={inst.nama}
-                    style={{
-                      left: `${inst.koordinat_relatif.x}%`,
-                      top: `${inst.koordinat_relatif.y}%`,
-                    }}
-                    className={`font-mono-tabular absolute -translate-x-1/2 -translate-y-1/2 rounded-full border text-[11px] font-medium transition-transform duration-150 ${
-                      aktif
-                        ? 'z-20 flex h-8 w-8 items-center justify-center border-[#ffffff] bg-[#1d4ed8] text-white shadow-md ring-2 ring-[#1d4ed8]/30'
-                        : 'z-10 flex h-6 w-6 items-center justify-center border-[#1d4ed8] bg-white text-[#1d4ed8] hover:scale-110'
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                );
-              })}
-            </div>
+            <MalangInteractiveMap
+              instansiList={daftarTersaring}
+              selectedId={instansiTerpilih?.id ?? ''}
+              onSelect={(id) => setSelectedId(id)}
+            />
 
             {instansiTerpilih && (
               <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-[#f5f7fa] px-3 py-2 text-[12px]">
