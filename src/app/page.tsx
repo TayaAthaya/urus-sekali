@@ -15,7 +15,34 @@ import { PublicHeader } from '@/components/layout/PublicHeader';
 import { PublicFooter } from '@/components/layout/PublicFooter';
 import { MalangSkylineVisual } from '@/components/brand/MalangSkylineVisual';
 import { INSTANSI_LIST, PERISTIWA_LIST } from '@/data/kota-malang-kb';
-import { FAQ_LIST } from '@/data/panduan-faq';
+
+const FAQ_RINGKAS = [
+  {
+    id: 'faq-resmi',
+    pertanyaan: 'Apakah UrusSekali menerbitkan Akta atau KK secara resmi?',
+    jawaban:
+      'Tidak. UrusSekali hanya menyusun urutan langkah, daftar berkas, tenggat pelaporan, dan draf surat. Pengajuan dan penerbitan dokumen tetap dilakukan di instansi terkait seperti Dispendukcapil Kota Malang (MPP Merdeka atau SIAPEL), KUA, BPJS, atau PT Taspen.',
+  },
+  {
+    id: 'faq-privasi',
+    pertanyaan: 'Apakah saya perlu menuliskan NIK, nomor KTP, atau nomor KK?',
+    jawaban:
+      'Tidak perlu. Anda cukup menuliskan kondisi secara umum tanpa data identitas. Jika ada deretan angka seperti NIK, nomor telepon, atau nomor rekening yang tidak sengaja tertulis, sistem otomatis menyamarkannya sebelum diproses.',
+  },
+  {
+    id: 'faq-wilayah',
+    pertanyaan: 'Apakah panduan dan lokasi kantornya khusus untuk Kota Malang?',
+    jawaban:
+      'Ya. Aturan dasar administrasi kependudukan berlaku nasional, tetapi alamat kantor, jam layanan, daftar 5 kecamatan, dan rujukan portal SIAPEL pada aplikasi ini disiapkan khusus untuk warga Kota Malang.',
+  },
+  {
+    id: 'faq-syarat',
+    pertanyaan:
+      'Bagaimana jika saya belum tahu salah satu syarat atau ada perbedaan di loket?',
+    jawaban:
+      'Jika Anda memilih "Tidak tahu" pada pertanyaan klarifikasi, langkah terkait tetap ditampilkan sebagai langkah kondisional beserta cara mengeceknya. Bila syarat di loket berbeda, gunakan tombol "Lapor Perbedaan Syarat" di detail langkah agar segera ditinjau kurator.',
+  },
+] as const;
 
 const IKON_PERISTIWA = {
   kematian: FileText,
@@ -68,7 +95,7 @@ export default function LandingPage() {
               <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[rgba(17,24,39,0.08)] pt-6 sm:grid-cols-3">
                 <div>
                   <p className="font-mono-tabular text-[18px] font-medium text-[#111827] sm:text-[20px]">
-                    4 Peristiwa
+                    {PERISTIWA_LIST.length} Peristiwa
                   </p>
                   <p className="mt-0.5 text-[12px] text-[#6b7487] sm:text-[13px]">
                     Kematian, nikah, lahir, pindah
@@ -76,7 +103,7 @@ export default function LandingPage() {
                 </div>
                 <div>
                   <p className="font-mono-tabular text-[18px] font-medium text-[#111827] sm:text-[20px]">
-                    11 Instansi
+                    {INSTANSI_LIST.length} Lokasi
                   </p>
                   <p className="mt-0.5 text-[12px] text-[#6b7487] sm:text-[13px]">
                     Direktori resmi Kota Malang
@@ -84,10 +111,10 @@ export default function LandingPage() {
                 </div>
                 <div className="col-span-2 sm:col-span-1">
                   <p className="font-mono-tabular text-[18px] font-medium text-[#111827] sm:text-[20px]">
-                    0 NIK Disimpan
+                    0 Data KTP/KK
                   </p>
                   <p className="mt-0.5 text-[12px] text-[#6b7487] sm:text-[13px]">
-                    Prinsip privasi UU PDP
+                    Tidak diminta atau disimpan
                   </p>
                 </div>
               </div>
@@ -376,7 +403,7 @@ export default function LandingPage() {
             </div>
 
             <div className="mt-6 divide-y divide-[rgba(17,24,39,0.08)] rounded-2xl border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa]">
-              {FAQ_LIST.slice(0, 4).map((faq) => (
+              {FAQ_RINGKAS.map((faq) => (
                 <details key={faq.id} className="group p-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium text-[#111827]">
                     <span>{faq.pertanyaan}</span>
