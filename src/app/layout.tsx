@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'UrusSekali — Peta Urusan Administrasi Publik Kota Malang',
+  title: 'UrusSekali | Peta Urusan Administrasi Publik Kota Malang',
   description:
     'Ceritakan situasi hidup Anda satu kali dan dapatkan Peta Urusan berurutan beserta syarat dokumen, tenggat resmi, lokasi kantor Kota Malang, dan draf surat.',
 };

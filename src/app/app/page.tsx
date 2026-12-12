@@ -206,7 +206,7 @@ export default function AppDashboardPage() {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#f4f7fc]/95 via-[#f4f7fc]/85 to-[#f4f7fc]/25 md:from-[#f4f7fc] md:via-[#f4f7fc]/85 md:to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/95 to-white/45 md:from-white md:via-white/92 md:to-white/20"
             />
             <div className="relative z-10 max-w-md">
               <span className="inline-block rounded-full bg-[#eff4ff] px-3 py-1 text-[12px] font-medium text-[#1d4ed8]">

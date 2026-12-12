@@ -352,27 +352,27 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 no-print">
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center md:shrink-0 no-print">
             <Link
               href={`/app/buat?peristiwa=${rencana.inputRencana.peristiwa_id}`}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3.5 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#f5f7fa]"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3.5 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#f5f7fa]"
             >
               Ubah Cerita
             </Link>
             <button
               type="button"
               onClick={handleUnduhKalender}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3.5 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#f5f7fa]"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3.5 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#f5f7fa]"
             >
-              <CalendarPlus size={15} strokeWidth={1.5} />
+              <CalendarPlus size={15} strokeWidth={1.5} className="shrink-0" />
               Simpan ke Kalender (.ics)
             </button>
             <button
               type="button"
               onClick={handleCetakPdf}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#1d4ed8] px-4 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#1e40af]"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#1d4ed8] px-4 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#1e40af]"
             >
-              <Printer size={15} strokeWidth={1.5} />
+              <Printer size={15} strokeWidth={1.5} className="shrink-0" />
               Unduh PDF / Cetak
             </button>
           </div>
@@ -1006,29 +1006,37 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                           href={s.tautan_resmi}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1.5 text-[13px] font-medium text-[#1d4ed8] hover:underline"
+                          className="flex items-start gap-1.5 text-[13px] font-medium text-[#1d4ed8] hover:underline"
                         >
-                          <span>{s.judul}</span>
-                          <ExternalLink size={13} strokeWidth={1.5} />
+                          <span className="min-w-0">{s.judul}</span>
+                          <ExternalLink
+                            size={13}
+                            strokeWidth={1.5}
+                            className="mt-0.5 shrink-0"
+                          />
                         </a>
                       ))}
                     </div>
 
-                    <div className="flex flex-wrap gap-2 no-print">
+                    <div className="flex flex-wrap gap-2 sm:shrink-0 no-print">
                       <button
                         type="button"
                         onClick={() => setChatTerbuka((v) => !v)}
-                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
+                        className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
                       >
-                        <MessageSquare size={15} strokeWidth={1.5} />
+                        <MessageSquare
+                          size={15}
+                          strokeWidth={1.5}
+                          className="shrink-0"
+                        />
                         Tanya Langkah Ini
                       </button>
                       <button
                         type="button"
                         onClick={() => setLaporTerbuka((v) => !v)}
-                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#4b5565] hover:bg-[#f5f7fa] hover:text-[#111827]"
+                        className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#4b5565] hover:bg-[#f5f7fa] hover:text-[#111827]"
                       >
-                        <Flag size={15} strokeWidth={1.5} />
+                        <Flag size={15} strokeWidth={1.5} className="shrink-0" />
                         Lapor Perbedaan Syarat
                       </button>
                     </div>
@@ -1180,7 +1188,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                     {inst.instansi_nama}
                   </h3>
                 </div>
-                <span className="font-mono-tabular rounded-md bg-[#eceff4] px-2.5 py-1 text-[12px] text-[#4b5565]">
+                <span className="font-mono-tabular shrink-0 whitespace-nowrap rounded-md bg-[#eceff4] px-2.5 py-1 text-[12px] text-[#4b5565]">
                   {inst.dokumen_unik.length} berkas
                 </span>
               </div>

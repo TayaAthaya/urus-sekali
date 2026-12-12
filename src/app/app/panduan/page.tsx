@@ -73,7 +73,7 @@ export default function PanduanFaqPage() {
               </div>
             </div>
 
-            <div className="w-full max-w-[220px] shrink-0 overflow-hidden rounded-2xl border border-slate-200/70 bg-[#f4f7fc] sm:max-w-[240px]">
+            <div className="mx-auto w-full max-w-[280px] shrink-0 overflow-hidden rounded-2xl border border-slate-200/70 bg-[#f4f7fc] md:mx-0 md:max-w-[240px]">
               <Image
                 src="/images/panduan-ceklis.jpg"
                 alt="Ilustrasi papan ceklis dokumen dan perisai perlindungan data untuk panduan layanan publik"
@@ -92,11 +92,17 @@ export default function PanduanFaqPage() {
             Panduan Ringkas Peristiwa Hidup
           </h2>
           <div className="mt-3 grid gap-4 md:grid-cols-2">
-            {panduanTersaring.map((item) => (
-              <article
-                key={item.id}
-                className="surface-card flex flex-col justify-between rounded-2xl p-5"
-              >
+            {panduanTersaring.map((item, idx) => {
+              const rentangPenuh =
+                panduanTersaring.length % 2 === 1 &&
+                idx === panduanTersaring.length - 1;
+              return (
+                <article
+                  key={item.id}
+                  className={`surface-card flex flex-col justify-between rounded-2xl p-5 ${
+                    rentangPenuh ? 'md:col-span-2' : ''
+                  }`}
+                >
                 <div>
                   <div className="flex items-center justify-between text-[12px] text-[#6b7487]">
                     <span className="rounded bg-[#eff4ff] px-2 py-0.5 font-medium text-[#1d4ed8]">
@@ -124,20 +130,25 @@ export default function PanduanFaqPage() {
                   </ul>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[rgba(17,24,39,0.08)] pt-3 text-[12px]">
-                  <span className="text-[#6b7487]">{item.sumber}</span>
+                <div className="mt-4 flex items-center justify-between gap-3 border-t border-[rgba(17,24,39,0.08)] pt-3 text-[12px]">
+                  <span className="min-w-0 text-[#6b7487]">{item.sumber}</span>
                   {item.peristiwa_id && (
                     <Link
                       href={`/app/buat?peristiwa=${item.peristiwa_id}`}
-                      className="inline-flex items-center gap-1 font-medium text-[#1d4ed8] hover:underline"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#1d4ed8] hover:underline"
                     >
                       Susun Rencana
-                      <ArrowRight size={13} strokeWidth={1.5} />
+                      <ArrowRight
+                        size={13}
+                        strokeWidth={1.5}
+                        className="shrink-0"
+                      />
                     </Link>
                   )}
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         </section>
 

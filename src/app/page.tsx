@@ -105,25 +105,25 @@ export default function LandingPage() {
                 </Link>
               </div>
 
-              <div className="mt-10 grid grid-cols-2 gap-6 border-t border-slate-200/70 pt-7 sm:grid-cols-3">
-                <div>
-                  <p className="font-mono-tabular text-[19px] font-medium text-[#111827] sm:text-[21px]">
+              <div className="mt-10 grid grid-cols-1 gap-4 border-t border-slate-200/70 pt-7 sm:grid-cols-3 sm:gap-5">
+                <div className="min-w-0">
+                  <p className="font-mono-tabular whitespace-nowrap text-[18px] font-medium text-[#111827] sm:text-[19px]">
                     {PERISTIWA_LIST.length} Peristiwa
                   </p>
                   <p className="mt-1 text-[13px] text-[#6b7487]">
                     Kematian, nikah, lahir, pindah
                   </p>
                 </div>
-                <div>
-                  <p className="font-mono-tabular text-[19px] font-medium text-[#111827] sm:text-[21px]">
+                <div className="min-w-0">
+                  <p className="font-mono-tabular whitespace-nowrap text-[18px] font-medium text-[#111827] sm:text-[19px]">
                     {INSTANSI_LIST.length} Lokasi
                   </p>
                   <p className="mt-1 text-[13px] text-[#6b7487]">
                     Direktori resmi Kota Malang
                   </p>
                 </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <p className="font-mono-tabular text-[19px] font-medium text-[#111827] sm:text-[21px]">
+                <div className="min-w-0">
+                  <p className="font-mono-tabular whitespace-nowrap text-[18px] font-medium text-[#111827] sm:text-[19px]">
                     0 Data KTP/KK
                   </p>
                   <p className="mt-1 text-[13px] text-[#6b7487]">
@@ -151,9 +151,9 @@ export default function LandingPage() {
 
         {/* Pratinjau Contoh Peta Urusan */}
         <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 lg:pt-24">
-          <div className="surface-card rounded-2xl p-6 sm:p-8 lg:p-10">
+          <div className="surface-card overflow-hidden rounded-2xl p-5 sm:p-8 lg:p-10">
             <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-              <FadeIn className="lg:col-span-5">
+              <FadeIn className="min-w-0 lg:col-span-5">
                 <span className="font-mono-tabular inline-block rounded-full bg-[#dcfce7] px-3 py-1 text-[12px] font-medium text-[#166534]">
                   Tersusun Otomatis
                 </span>
@@ -184,7 +184,7 @@ export default function LandingPage() {
                 </div>
               </FadeIn>
 
-              <FadeInStagger className="space-y-3 lg:col-span-7">
+              <FadeInStagger className="min-w-0 space-y-3 lg:col-span-7">
                 {[
                   {
                     no: '1',
@@ -211,9 +211,9 @@ export default function LandingPage() {
                     aktif: false,
                   },
                 ].map((row) => (
-                  <FadeInItem key={row.no}>
+                  <FadeInItem key={row.no} className="min-w-0">
                     <div
-                      className={`flex items-start gap-3.5 rounded-xl p-4 ${
+                      className={`flex min-w-0 items-start gap-3 rounded-xl p-3.5 sm:gap-3.5 sm:p-4 ${
                         row.aktif
                           ? 'bg-[#eff4ff]/70 ring-1 ring-[#1d4ed8]/20'
                           : 'bg-[#f4f7fc]'
@@ -229,18 +229,18 @@ export default function LandingPage() {
                         {row.no}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-[14px] font-medium text-[#111827]">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                          <p className="min-w-0 text-[14px] font-medium leading-snug text-[#111827]">
                             {row.judul}
                           </p>
                           <span className="font-mono-tabular shrink-0 text-[11px] text-[#6b7487]">
                             {row.tahap}
                           </span>
                         </div>
-                        <p className="mt-0.5 text-[12px] text-[#4b5565]">
+                        <p className="mt-0.5 break-words text-[12px] text-[#4b5565]">
                           {row.lokasi}
                         </p>
-                        <p className="font-mono-tabular mt-1 text-[11px] text-[#1d4ed8]">
+                        <p className="font-mono-tabular mt-1 break-words text-[11px] text-[#1d4ed8]">
                           {row.meta}
                         </p>
                       </div>
