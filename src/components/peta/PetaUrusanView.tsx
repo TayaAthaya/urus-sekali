@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  CalendarPlus,
   Check,
   CheckCircle2,
   Clock,
@@ -19,6 +20,8 @@ import {
   Printer,
   Send,
   ShieldCheck,
+  Square,
+  Volume2,
 } from 'lucide-react';
 import {
   INSTANSI_LIST,
@@ -26,6 +29,7 @@ import {
   SUMBER_RESMI,
 } from '@/data/kota-malang-kb';
 import { TEMPLATE_SURAT_LIST } from '@/data/templates-surat';
+import { unduhKalenderICS } from '@/lib/calendar-ics';
 import {
   RencanaTersimpan,
   tambahLaporanPerubahan,
@@ -70,6 +74,33 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
   const [statusKirimLaporan, setStatusKirimLaporan] = useState<string | null>(
     null
   );
+
+  // State Aksesibilitas Text-to-Speech
+  const [sedangMembacakan, setSedangMembacakan] = useState(false);
+  const [ttsTersedia, setTtsTersedia] = useState(false);
+
+  useEffect(() => {
+    setTtsTersedia(
+      typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        typeof window.SpeechSynthesisUtterance !== 'undefined'
+    );
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSedangMembacakan(false);
+  }, [selectedProcId, tabTampilan]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const infoPeristiwa = PERISTIWA_LIST.find(
     (p) => p.id === rencana.inputRencana.peristiwa_id
@@ -201,6 +232,53 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
     }
   };
 
+  const handleUnduhKalender = () => {
+    unduhKalenderICS(rencana.hasilPeta);
+  };
+
+  const handleToggleBacakan = () => {
+    if (
+      !langkahAktif ||
+      !ttsTersedia ||
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window)
+    ) {
+      return;
+    }
+
+    if (sedangMembacakan) {
+      window.speechSynthesis.cancel();
+      setSedangMembacakan(false);
+      return;
+    }
+
+    const namaInstansi =
+      instansiAktif?.nama ?? langkahAktif.prosedur.instansi_nama;
+    const daftarDokumen =
+      langkahAktif.prosedur.syarat_dokumen.length > 0
+        ? langkahAktif.prosedur.syarat_dokumen
+            .map((dok) => dok.nama)
+            .join(', ')
+        : 'tidak ada dokumen khusus';
+
+    const naskah = [
+      `Langkah ${langkahAktif.urutan}: ${langkahAktif.prosedur.nama}.`,
+      `Instansi tujuan: ${namaInstansi}.`,
+      `Estimasi waktu proses ${langkahAktif.prosedur.estimasi_hari} hari kerja, dengan biaya ${langkahAktif.prosedur.biaya}.`,
+      `Dokumen yang dibutuhkan: ${daftarDokumen}.`,
+    ].join(' ');
+
+    const utterance = new window.SpeechSynthesisUtterance(naskah);
+    utterance.lang = 'id-ID';
+    utterance.rate = 0.98;
+    utterance.onend = () => setSedangMembacakan(false);
+    utterance.onerror = () => setSedangMembacakan(false);
+
+    window.speechSynthesis.cancel();
+    setSedangMembacakan(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
   const tanggalVerifikasiGlobal = useMemo(() => {
     const daftarTanggal = Object.values(SUMBER_RESMI)
       .map((s) => s.tanggal_verifikasi)
@@ -281,6 +359,14 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
             >
               Ubah Cerita
             </Link>
+            <button
+              type="button"
+              onClick={handleUnduhKalender}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3.5 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#f5f7fa]"
+            >
+              <CalendarPlus size={15} strokeWidth={1.5} />
+              Simpan ke Kalender (.ics)
+            </button>
             <button
               type="button"
               onClick={handleCetakPdf}
@@ -585,26 +671,53 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleToggleSelesai(langkahAktif.prosedur.id)
-                    }
-                    className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-[13px] font-medium transition-colors duration-150 no-print ${
-                      rencana.langkahSelesaiIds.includes(
+                  <div className="flex flex-wrap items-center gap-2 no-print">
+                    <button
+                      type="button"
+                      onClick={handleToggleBacakan}
+                      disabled={!ttsTersedia}
+                      title={
+                        ttsTersedia
+                          ? sedangMembacakan
+                            ? 'Hentikan pembacaan suara'
+                            : 'Bacakan panduan langkah ini'
+                          : 'Browser tidak mendukung pembacaan suara'
+                      }
+                      className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-3.5 text-[13px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
+                        sedangMembacakan
+                          ? 'border-[#b45309] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]'
+                          : 'border-[rgba(17,24,39,0.12)] bg-white text-[#111827] hover:bg-[#f5f7fa]'
+                      }`}
+                    >
+                      {sedangMembacakan ? (
+                        <Square size={14} strokeWidth={1.75} />
+                      ) : (
+                        <Volume2 size={15} strokeWidth={1.5} />
+                      )}
+                      {sedangMembacakan ? 'Hentikan' : 'Bacakan'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleToggleSelesai(langkahAktif.prosedur.id)
+                      }
+                      className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-[13px] font-medium transition-colors duration-150 ${
+                        rencana.langkahSelesaiIds.includes(
+                          langkahAktif.prosedur.id
+                        )
+                          ? 'bg-[#16a34a] text-white hover:bg-[#15803d]'
+                          : 'bg-[#1d4ed8] text-white hover:bg-[#1e40af]'
+                      }`}
+                    >
+                      <Check size={16} strokeWidth={1.5} />
+                      {rencana.langkahSelesaiIds.includes(
                         langkahAktif.prosedur.id
                       )
-                        ? 'bg-[#16a34a] text-white hover:bg-[#15803d]'
-                        : 'bg-[#1d4ed8] text-white hover:bg-[#1e40af]'
-                    }`}
-                  >
-                    <Check size={16} strokeWidth={1.5} />
-                    {rencana.langkahSelesaiIds.includes(
-                      langkahAktif.prosedur.id
-                    )
-                      ? 'Sudah Selesai'
-                      : 'Tandai Selesai'}
-                  </button>
+                        ? 'Sudah Selesai'
+                        : 'Tandai Selesai'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Banner Kondisional apabila jawaban sebelumnya "Tidak tahu" */}
