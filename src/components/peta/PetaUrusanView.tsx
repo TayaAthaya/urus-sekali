@@ -20,7 +20,11 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-react';
-import { INSTANSI_LIST, PERISTIWA_LIST } from '@/data/kota-malang-kb';
+import {
+  INSTANSI_LIST,
+  PERISTIWA_LIST,
+  SUMBER_RESMI,
+} from '@/data/kota-malang-kb';
 import { TEMPLATE_SURAT_LIST } from '@/data/templates-surat';
 import {
   RencanaTersimpan,
@@ -196,6 +200,35 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
       window.print();
     }
   };
+
+  const tanggalVerifikasiGlobal = useMemo(() => {
+    const daftarTanggal = Object.values(SUMBER_RESMI)
+      .map((s) => s.tanggal_verifikasi)
+      .filter((t): t is string => Boolean(t))
+      .sort((a, b) => b.localeCompare(a));
+    return daftarTanggal[0] ?? null;
+  }, []);
+
+  const tanggalVerifikasiAktif = useMemo(() => {
+    const daftarTanggalLangkah = (langkahAktif?.prosedur.sumber_resmi ?? [])
+      .map((s) => s.tanggal_verifikasi)
+      .filter((t): t is string => Boolean(t))
+      .sort((a, b) => b.localeCompare(a));
+    return daftarTanggalLangkah[0] ?? tanggalVerifikasiGlobal;
+  }, [langkahAktif, tanggalVerifikasiGlobal]);
+
+  const totalDokumenLangkah = langkahAktif?.prosedur.syarat_dokumen.length ?? 0;
+  const dokumenSiapLangkah = langkahAktif
+    ? langkahAktif.prosedur.syarat_dokumen.filter((dok) =>
+        (rencana.dokumenTercentang[langkahAktif.prosedur.id] ?? []).includes(
+          dok.id
+        )
+      ).length
+    : 0;
+  const persenDokumenLangkah =
+    totalDokumenLangkah > 0
+      ? Math.round((dokumenSiapLangkah / totalDokumenLangkah) * 100)
+      : 0;
 
   const sisaHariAktif = langkahAktif
     ? hitungSisaHari(langkahAktif.tenggat_kalender)
@@ -532,6 +565,17 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                             ? 'Daring'
                             : 'Tatap Muka'}
                       </span>
+                      {tanggalVerifikasiAktif && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] px-2.5 py-1 text-[12px] font-medium text-[#4b5565]">
+                          <ShieldCheck
+                            size={13}
+                            strokeWidth={1.5}
+                            className="text-[#16a34a]"
+                          />
+                          Terakhir diverifikasi:{' '}
+                          {formatTanggalIndonesia(tanggalVerifikasiAktif)}
+                        </span>
+                      )}
                     </div>
                     <h2 className="mt-2.5 text-[20px] font-medium tracking-[-0.01em] text-[#111827] sm:text-[22px]">
                       {langkahAktif.prosedur.nama}
@@ -621,9 +665,28 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
 
                 {/* Checklist Dokumen yang Dibutuhkan */}
                 <div className="mt-6">
-                  <h3 className="text-[14px] font-medium text-[#111827]">
-                    Dokumen yang Dibutuhkan (Klik untuk centang persiapan)
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-[14px] font-medium text-[#111827]">
+                      Dokumen yang Dibutuhkan (Klik untuk centang persiapan)
+                    </h3>
+                    {totalDokumenLangkah > 0 && (
+                      <span className="font-mono-tabular text-[12px] font-medium text-[#1d4ed8]">
+                        {dokumenSiapLangkah}/{totalDokumenLangkah} berkas siap
+                      </span>
+                    )}
+                  </div>
+                  {totalDokumenLangkah > 0 && (
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#e2e8f0]">
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-300 ${
+                          dokumenSiapLangkah === totalDokumenLangkah
+                            ? 'bg-[#16a34a]'
+                            : 'bg-[#1d4ed8]'
+                        }`}
+                        style={{ width: `${persenDokumenLangkah}%` }}
+                      />
+                    </div>
+                  )}
                   <div className="mt-2.5 space-y-2">
                     {langkahAktif.prosedur.syarat_dokumen.map((dok) => {
                       const tercentang = (
@@ -757,6 +820,19 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                     </div>
 
                     <div className="flex flex-wrap gap-2 no-print">
+                      {instansiAktif && (
+                        <Link
+                          href={`/app/lokasi?lokasi=${encodeURIComponent(instansiAktif.id)}`}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[12px] font-medium text-[#111827] hover:bg-[#eceff4]"
+                        >
+                          <MapPin
+                            size={13}
+                            strokeWidth={1.5}
+                            className="text-[#1d4ed8]"
+                          />
+                          Lihat di Peta
+                        </Link>
+                      )}
                       {instansiAktif?.maps_url && (
                         <a
                           href={instansiAktif.maps_url}

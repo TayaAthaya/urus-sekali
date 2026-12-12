@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import {
   Clock,
   ExternalLink,
@@ -41,12 +42,31 @@ const KATEGORI_FILTER: Array<{
   { id: 'kelurahan', label: 'Kelurahan' },
 ];
 
-export default function LokasiPage() {
+function resolveInitialInstansiId(lokasiParam: string | null): string {
+  if (lokasiParam && INSTANSI_LIST.some((inst) => inst.id === lokasiParam)) {
+    return lokasiParam;
+  }
+  return INSTANSI_LIST[0].id;
+}
+
+function LokasiContent() {
+  const searchParams = useSearchParams();
+  const lokasiParam = searchParams.get('lokasi');
   const [kategori, setKategori] = useState<'semua' | InfoInstansi['kategori']>(
     'semua'
   );
   const [cari, setCari] = useState('');
-  const [selectedId, setSelectedId] = useState<string>(INSTANSI_LIST[0].id);
+  const [selectedId, setSelectedId] = useState<string>(() =>
+    resolveInitialInstansiId(lokasiParam)
+  );
+
+  useEffect(() => {
+    if (lokasiParam && INSTANSI_LIST.some((inst) => inst.id === lokasiParam)) {
+      setKategori('semua');
+      setCari('');
+      setSelectedId(lokasiParam);
+    }
+  }, [lokasiParam]);
 
   const daftarTersaring = useMemo(() => {
     return INSTANSI_LIST.filter((inst) => {
@@ -69,7 +89,6 @@ export default function LokasiPage() {
     INSTANSI_LIST[0];
 
   return (
-    <AppShell pageTitle="Lokasi & Layanan Kota Malang">
       <div className="space-y-6 animate-enter">
         {/* Header Pencarian */}
         <div className="surface-card rounded-2xl p-5 sm:p-6">
@@ -265,6 +284,21 @@ export default function LokasiPage() {
           })}
         </div>
       </div>
+  );
+}
+
+export default function LokasiPage() {
+  return (
+    <AppShell pageTitle="Lokasi & Layanan Kota Malang">
+      <Suspense
+        fallback={
+          <div className="surface-card rounded-2xl p-6 text-[14px] text-[#4b5565]">
+            Memuat direktori lokasi layanan Kota Malang...
+          </div>
+        }
+      >
+        <LokasiContent />
+      </Suspense>
     </AppShell>
   );
 }
