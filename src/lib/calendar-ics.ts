@@ -12,20 +12,37 @@ function escapeIcsText(value: string): string {
     .replace(/,/g, '\\,');
 }
 
-function foldIcsLine(line: string): string {
-  const maxChars = 74;
-  if (line.length <= maxChars) return line;
-  const segments: string[] = [];
-  let offset = 0;
+function hitungByteUtf8(teks: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(teks).length;
+  }
+  return unescape(encodeURIComponent(teks)).length;
+}
 
-  while (offset < line.length) {
-    if (offset === 0) {
-      segments.push(line.slice(0, maxChars));
-      offset += maxChars;
+function foldIcsLine(line: string): string {
+  const maxOctets = 75;
+  if (hitungByteUtf8(line) <= maxOctets) return line;
+
+  const segments: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+  let limit = maxOctets;
+
+  for (const ch of Array.from(line)) {
+    const chBytes = hitungByteUtf8(ch);
+    if (currentBytes + chBytes > limit && current.length > 0) {
+      segments.push(current);
+      current = ` ${ch}`;
+      currentBytes = 1 + chBytes;
+      limit = maxOctets;
     } else {
-      segments.push(` ${line.slice(offset, offset + maxChars - 1)}`);
-      offset += maxChars - 1;
+      current += ch;
+      currentBytes += chBytes;
     }
+  }
+
+  if (current.length > 0) {
+    segments.push(current);
   }
 
   return segments.join(CRLF);
@@ -186,5 +203,7 @@ export function unduhKalenderICS(hasilPeta: HasilPetaUrusan): void {
   tautan.click();
   document.body.removeChild(tautan);
 
-  URL.revokeObjectURL(objectUrl);
+  window.setTimeout(() => {
+    URL.revokeObjectURL(objectUrl);
+  }, 1000);
 }

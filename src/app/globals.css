@@ -116,7 +116,12 @@
   .surface-card {
     box-shadow: none !important;
     border-color: #d1d5db !important;
+    break-inside: auto;
+  }
+
+  .print-avoid-break {
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   /* Margin standar surat resmi A4: atas/kanan/bawah 25mm (14mm + 11mm), kiri 30mm (14mm + 16mm) */

@@ -275,7 +275,7 @@ class PdfSuratBuilder {
       )} ${h.toFixed(2)} re S Q`
     );
 
-    const t1 = 'Materai';
+    const t1 = 'Meterai';
     const t2 = 'Rp 10.000';
     const w1 = measureTextWidth(t1, 9, 'F1');
     const w2 = measureTextWidth(t2, 9, 'F2');

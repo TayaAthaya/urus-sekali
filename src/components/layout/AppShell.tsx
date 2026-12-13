@@ -174,7 +174,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f4f7fc]">
+    <div className="flex min-h-screen bg-[#f4f7fc] print:block print:min-h-0 print:bg-white">
       {/* Sidebar desktop */}
       <aside className="hidden w-64 shrink-0 border-r border-slate-200/70 bg-white lg:block no-print">
         <div className="sticky top-0 h-screen overflow-y-auto">
@@ -197,7 +197,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
       )}
 
       {/* Kolom konten utama */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col print:block">
         <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-slate-200/70 bg-white px-4 sm:px-6 lg:px-8 no-print">
           <div className="flex items-center gap-3">
             <button
@@ -242,7 +242,7 @@ export function AppShell({ children, pageTitle }: AppShellProps) {
           </div>
         </header>
 
-        <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 overflow-x-clip p-5 sm:p-8 lg:p-10">
+        <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 overflow-x-clip p-5 sm:p-8 lg:p-10 print:max-w-none print:overflow-visible print:p-0">
           {children}
         </main>
       </div>

@@ -28,6 +28,7 @@ import {
 } from '@/lib/rule-engine/types';
 import { deteksiPII, samarkanPII } from '@/lib/security/pii-masker';
 import { buatDanSimpanRencanaBaru } from '@/lib/storage/rencana-store';
+import { dapatkanTanggalLokalIso } from '@/lib/utils/format';
 
 const IKON_PERISTIWA = {
   kematian: FileText,
@@ -44,15 +45,18 @@ function BuatPetaContent() {
   const [peristiwaId, setPeristiwaId] = useState<PeristiwaId>('kematian');
   const [narasi, setNarasi] = useState('');
   const [kecamatan, setKecamatan] = useState<string>('Lowokwaru');
-  const [tanggalKejadian, setTanggalKejadian] = useState<string>(
-    new Date().toISOString().slice(0, 10)
-  );
+  const [tanggalKejadian, setTanggalKejadian] = useState<string>('');
   const [fakta, setFakta] = useState<FaktaPengguna>({});
   const [daftarPertanyaan, setDaftarPertanyaan] = useState<
     PertanyaanKlarifikasi[]
   >([]);
   const [sedangMenganalisis, setSedangMenganalisis] = useState(false);
   const [catatanPii, setCatatanPii] = useState<string | null>(null);
+  const [catatanFallback, setCatatanFallback] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTanggalKejadian((prev) => prev || dapatkanTanggalLokalIso());
+  }, []);
 
   useEffect(() => {
     const paramPeristiwa = searchParams.get('peristiwa') as PeristiwaId | null;
@@ -83,11 +87,46 @@ function BuatPetaContent() {
     e.preventDefault();
     setSedangMenganalisis(true);
     setCatatanPii(null);
+    setCatatanFallback(null);
 
     const teksDiproses =
       narasi.trim() ||
       PERISTIWA_LIST.find((p) => p.id === peristiwaId)?.contohCerita ||
       '';
+
+    const jalankanFallbackLokal = () => {
+      const cekPii = deteksiPII(teksDiproses);
+      const teksAman = samarkanPII(teksDiproses);
+      const ekstrak = ekstrakFaktaDariNarasi(teksAman);
+      const detectedPeristiwa: PeristiwaId = narasi.trim()
+        ? ekstrak.inputRencana.peristiwa_id
+        : peristiwaId;
+
+      setPeristiwaId(detectedPeristiwa);
+      if (ekstrak.inputRencana.kecamatan_malang) {
+        setKecamatan(ekstrak.inputRencana.kecamatan_malang);
+      }
+      if (ekstrak.inputRencana.tanggal_kejadian) {
+        setTanggalKejadian(ekstrak.inputRencana.tanggal_kejadian);
+      }
+      setFakta({ ...ekstrak.inputRencana.fakta });
+
+      if (cekPii.mengandungPII) {
+        setCatatanPii(
+          `Sistem otomatis menyamarkan ${cekPii.jenisTerdeteksi.join(
+            ', '
+          )} sebelum analisis.`
+        );
+      }
+
+      setCatatanFallback(
+        'Koneksi analisis sedang sibuk, jadi cerita Anda diproses dengan pemetaan cepat lokal. Silakan periksa kembali jawaban di bawah.'
+      );
+
+      const pertanyaanSemua = PERTANYAAN_PER_PERISTIWA[detectedPeristiwa] ?? [];
+      setDaftarPertanyaan(pertanyaanSemua.slice(0, 5));
+      setTahap(2);
+    };
 
     try {
       const res = await fetch('/api/analyze-story', {
@@ -134,7 +173,11 @@ function BuatPetaContent() {
           belumTerjawab.length > 0 ? pertanyaanSemua.slice(0, 5) : pertanyaanSemua.slice(0, 5)
         );
         setTahap(2);
+      } else {
+        jalankanFallbackLokal();
       }
+    } catch {
+      jalankanFallbackLokal();
     } finally {
       setSedangMenganalisis(false);
     }
@@ -374,7 +417,7 @@ function BuatPetaContent() {
                 strokeWidth={1.5}
                 className="text-[#16a34a]"
               />
-              <span>Dilindungi guardrail penyamaran PII otomatis</span>
+              <span>Dilindungi perlindungan data pribadi otomatis</span>
             </div>
 
             <button
@@ -398,8 +441,8 @@ function BuatPetaContent() {
                 Klarifikasi Singkat
               </h1>
               <p className="mt-1 text-[14px] text-[#4b5565]">
-                Jawab hingga {daftarPertanyaan.length} kondisi singkat agar Rule
-                Engine menyaring prosedur yang benar-benar Anda perlukan. Jika
+                Jawab hingga {daftarPertanyaan.length} kondisi singkat agar sistem
+                menyaring prosedur yang benar-benar Anda perlukan. Jika
                 belum yakin, pilih “Tidak tahu”.
               </p>
             </div>
@@ -418,6 +461,13 @@ function BuatPetaContent() {
             <div className="flex items-center gap-2 rounded-xl border border-[#86efac] bg-[#f0fdf4] p-3 text-[13px] text-[#166534]">
               <ShieldCheck size={16} strokeWidth={1.5} />
               <span>{catatanPii}</span>
+            </div>
+          )}
+
+          {catatanFallback && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#fcd34d] bg-[#fffbeb] p-3 text-[13px] text-[#92400e]">
+              <AlertCircle size={16} strokeWidth={1.5} className="shrink-0" />
+              <span>{catatanFallback}</span>
             </div>
           )}
 
@@ -475,8 +525,8 @@ function BuatPetaContent() {
 
           <div className="flex flex-col justify-between gap-3 border-t border-[rgba(17,24,39,0.08)] pt-5 sm:flex-row sm:items-center">
             <p className="text-[13px] text-[#4b5565]">
-              Rule Engine menyusun graf ketergantungan secara deterministik
-              berdasarkan jawaban Anda.
+              Sistem menyusun urutan langkah secara pasti berdasarkan jawaban
+              Anda.
             </p>
             <button
               type="button"

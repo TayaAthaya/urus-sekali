@@ -25,15 +25,23 @@ export function formatTanggalIndonesia(iso?: string | null): string {
   return `${hari} ${BULAN_ID[bulan] ?? match[2]} ${tahun}`;
 }
 
+export function dapatkanTanggalLokalIso(tanggal: Date = new Date()): string {
+  const tahun = tanggal.getFullYear();
+  const bulan = String(tanggal.getMonth() + 1).padStart(2, '0');
+  const hari = String(tanggal.getDate()).padStart(2, '0');
+  return `${tahun}-${bulan}-${hari}`;
+}
+
 export function hitungSisaHari(
   tenggatIso: string | null,
   referensiIso?: string
 ): number | null {
   if (!tenggatIso) return null;
   const target = new Date(`${tenggatIso.slice(0, 10)}T00:00:00Z`);
-  const now = referensiIso
-    ? new Date(`${referensiIso.slice(0, 10)}T00:00:00Z`)
-    : new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+  const referensi = referensiIso
+    ? referensiIso.slice(0, 10)
+    : dapatkanTanggalLokalIso();
+  const now = new Date(`${referensi}T00:00:00Z`);
   const diffMs = target.getTime() - now.getTime();
   return Math.round(diffMs / (1000 * 60 * 60 * 24));
 }

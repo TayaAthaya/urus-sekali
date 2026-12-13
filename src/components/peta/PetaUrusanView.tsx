@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -78,6 +78,22 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
   // State Aksesibilitas Text-to-Speech
   const [sedangMembacakan, setSedangMembacakan] = useState(false);
   const [ttsTersedia, setTtsTersedia] = useState(false);
+  const [pesanTts, setPesanTts] = useState<string | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const ttsSessionRef = useRef(0);
+  const ttsTimerRef = useRef<number | null>(null);
+  const ttsFallbackTimerRef = useRef<number | null>(null);
+
+  const bersihkanTimerTts = () => {
+    if (ttsTimerRef.current !== null) {
+      window.clearTimeout(ttsTimerRef.current);
+      ttsTimerRef.current = null;
+    }
+    if (ttsFallbackTimerRef.current !== null) {
+      window.clearTimeout(ttsFallbackTimerRef.current);
+      ttsFallbackTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
     setTtsTersedia(
@@ -88,17 +104,28 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
   }, []);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+    ttsSessionRef.current += 1;
+    if (typeof window !== 'undefined') {
+      bersihkanTimerTts();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     }
+    utteranceRef.current = null;
     setSedangMembacakan(false);
+    setPesanTts(null);
   }, [selectedProcId, tabTampilan]);
 
   useEffect(() => {
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+      ttsSessionRef.current += 1;
+      if (typeof window !== 'undefined') {
+        bersihkanTimerTts();
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
       }
+      utteranceRef.current = null;
     };
   }, []);
 
@@ -237,18 +264,26 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
   };
 
   const handleToggleBacakan = () => {
+    if (!langkahAktif) {
+      return;
+    }
+
     if (
-      !langkahAktif ||
       !ttsTersedia ||
       typeof window === 'undefined' ||
       !('speechSynthesis' in window)
     ) {
+      setPesanTts('Fitur pembacaan suara tidak didukung di browser ini.');
       return;
     }
 
     if (sedangMembacakan) {
+      ttsSessionRef.current += 1;
+      bersihkanTimerTts();
       window.speechSynthesis.cancel();
+      utteranceRef.current = null;
       setSedangMembacakan(false);
+      setPesanTts(null);
       return;
     }
 
@@ -268,15 +303,60 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
       `Dokumen yang dibutuhkan: ${daftarDokumen}.`,
     ].join(' ');
 
+    const sesiId = ttsSessionRef.current + 1;
+    ttsSessionRef.current = sesiId;
+    bersihkanTimerTts();
+    setPesanTts(null);
+
     const utterance = new window.SpeechSynthesisUtterance(naskah);
     utterance.lang = 'id-ID';
     utterance.rate = 0.98;
-    utterance.onend = () => setSedangMembacakan(false);
-    utterance.onerror = () => setSedangMembacakan(false);
 
+    const suaraIndonesia = window.speechSynthesis
+      .getVoices()
+      .find((v) => v.lang.toLowerCase().startsWith('id'));
+    if (suaraIndonesia) {
+      utterance.voice = suaraIndonesia;
+    }
+
+    utterance.onstart = () => {
+      if (ttsSessionRef.current === sesiId) {
+        setSedangMembacakan(true);
+      }
+    };
+    utterance.onend = () => {
+      if (ttsSessionRef.current === sesiId) {
+        bersihkanTimerTts();
+        utteranceRef.current = null;
+        setSedangMembacakan(false);
+      }
+    };
+    utterance.onerror = () => {
+      if (ttsSessionRef.current === sesiId) {
+        bersihkanTimerTts();
+        utteranceRef.current = null;
+        setSedangMembacakan(false);
+        setPesanTts('Suara tidak tersedia di perangkat atau browser ini.');
+      }
+    };
+
+    utteranceRef.current = utterance;
     window.speechSynthesis.cancel();
     setSedangMembacakan(true);
-    window.speechSynthesis.speak(utterance);
+
+    ttsTimerRef.current = window.setTimeout(() => {
+      if (ttsSessionRef.current !== sesiId) return;
+      window.speechSynthesis.speak(utterance);
+
+      ttsFallbackTimerRef.current = window.setTimeout(() => {
+        if (ttsSessionRef.current !== sesiId) return;
+        if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          utteranceRef.current = null;
+          setSedangMembacakan(false);
+          setPesanTts('Suara tidak tersedia di perangkat atau browser ini.');
+        }
+      }, 800);
+    }, 60);
   };
 
   const tanggalVerifikasiGlobal = useMemo(() => {
@@ -380,9 +460,9 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
 
         {/* Ringkasan metrik + Progress bar */}
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl bg-[#f5f7fa] p-4">
+          <div className="min-w-0 rounded-xl bg-[#f5f7fa] p-4">
             <p className="text-[12px] text-[#6b7487]">Progres Penyelesaian</p>
-            <div className="mt-1.5 flex items-baseline justify-between">
+            <div className="mt-1.5 flex items-baseline justify-between gap-2">
               <p className="font-mono-tabular text-[22px] font-medium text-[#111827]">
                 {jumlahSelesai}/{totalLangkah} langkah
               </p>
@@ -398,8 +478,8 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#f5f7fa] p-4">
-            <p className="text-[12px] text-[#6b7487]">Estimasi Jalur Kritis</p>
+          <div className="min-w-0 rounded-xl bg-[#f5f7fa] p-4">
+            <p className="text-[12px] text-[#6b7487]">Estimasi Total Waktu</p>
             <p className="font-mono-tabular mt-1.5 text-[22px] font-medium text-[#111827]">
               {rencana.hasilPeta.estimasi_hari_total} hari kerja
             </p>
@@ -408,7 +488,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
             </p>
           </div>
 
-          <div className="rounded-xl bg-[#f5f7fa] p-4">
+          <div className="min-w-0 rounded-xl bg-[#f5f7fa] p-4">
             <p className="text-[12px] text-[#6b7487]">Tenggat Terdekat</p>
             <p className="font-mono-tabular mt-1.5 text-[22px] font-medium text-[#111827]">
               {rencana.hasilPeta.tenggat_terdekat
@@ -424,7 +504,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
             </p>
           </div>
 
-          <div className="rounded-xl bg-[#f5f7fa] p-4">
+          <div className="min-w-0 rounded-xl bg-[#f5f7fa] p-4">
             <p className="text-[12px] text-[#6b7487]">Langkah Berikutnya</p>
             <p className="mt-1.5 truncate text-[15px] font-medium text-[#111827]">
               {langkahBerikutnya
@@ -441,7 +521,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
 
         {/* Kontrol Mode Tampilan */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1 no-print">
-          <div className="inline-flex rounded-lg border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-1">
+          <div className="inline-flex max-w-full flex-wrap rounded-lg border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-1">
             <button
               type="button"
               onClick={() => setTabTampilan('langkah')}
@@ -467,9 +547,9 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
           </div>
 
           {tabTampilan === 'langkah' && (
-            <div className="flex items-center gap-2 text-[13px]">
+            <div className="flex flex-wrap items-center gap-2 text-[13px]">
               <span className="text-[#6b7487]">Urutan:</span>
-              <div className="inline-flex rounded-lg border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-1">
+              <div className="inline-flex max-w-full flex-wrap rounded-lg border border-[rgba(17,24,39,0.08)] bg-[#f5f7fa] p-1">
                 <button
                   type="button"
                   onClick={() => setModeUrutan('dag')}
@@ -479,7 +559,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                       : 'text-[#4b5565]'
                   }`}
                 >
-                  Urutan Syarat (DAG)
+                  Urutan Syarat
                 </button>
                 <button
                   type="button"
@@ -500,9 +580,9 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
 
       {/* Mode 1: Peta Langkah Split View */}
       {tabTampilan === 'langkah' && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-6 lg:grid-cols-12 print:hidden">
           {/* Kolom kiri: Connected Route Rail */}
-          <div className="space-y-4 lg:col-span-5">
+          <div className="min-w-0 space-y-4 lg:col-span-5">
             <div className="surface-card rounded-2xl p-4 sm:p-5">
               <div className="flex items-center justify-between border-b border-[rgba(17,24,39,0.08)] pb-3">
                 <h2 className="text-[15px] font-medium text-[#111827]">
@@ -632,12 +712,12 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
           </div>
 
           {/* Kolom kanan: Detail Langkah Aktif */}
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             {langkahAktif && (
               <div className="surface-card rounded-2xl p-5 sm:p-6">
                 {/* Header langkah */}
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[rgba(17,24,39,0.08)] pb-4">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono-tabular rounded-md bg-[#eff4ff] px-2.5 py-1 text-[12px] font-medium text-[#1d4ed8]">
                         Langkah {langkahAktif.urutan} dari {totalLangkah} · Tahap{' '}
@@ -718,6 +798,11 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                         : 'Tandai Selesai'}
                     </button>
                   </div>
+                  {pesanTts && (
+                    <p className="w-full text-[12px] text-[#b45309] no-print">
+                      {pesanTts}
+                    </p>
+                  )}
                 </div>
 
                 {/* Banner Kondisional apabila jawaban sebelumnya "Tidak tahu" */}
@@ -1050,7 +1135,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                           Asisten Khusus: {langkahAktif.prosedur.nama}
                         </p>
                         <span className="text-[11px] text-[#6b7487]">
-                          PII otomatis disamarkan
+                          Data pribadi otomatis disamarkan
                         </span>
                       </div>
 
@@ -1078,7 +1163,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                             (msg, i) => (
                               <div
                                 key={i}
-                                className={`rounded-lg p-3 text-[13px] whitespace-pre-line ${
+                                className={`break-words rounded-lg p-3 text-[13px] whitespace-pre-line ${
                                   msg.peran === 'warga'
                                     ? 'ml-8 bg-[#1d4ed8] text-white'
                                     : 'mr-8 border border-[rgba(17,24,39,0.08)] bg-white text-[#111827]'
@@ -1100,7 +1185,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                           value={inputChat}
                           onChange={(e) => setInputChat(e.target.value)}
                           placeholder="Tanyakan syarat, biaya, atau jam layanan"
-                          className="h-9 flex-1 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] text-[#111827] placeholder:text-[#6b7487] focus:border-[#1d4ed8] focus:outline-none"
+                          className="h-9 min-w-0 flex-1 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] text-[#111827] placeholder:text-[#6b7487] focus:border-[#1d4ed8] focus:outline-none"
                         />
                         <button
                           type="submit"
@@ -1176,7 +1261,7 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
 
       {/* Mode 2: Berkas Sekali Jalan per Instansi */}
       {tabTampilan === 'berkas' && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 print:hidden">
           {rencana.hasilPeta.berkas_sekali_jalan.map((inst) => (
             <div key={inst.instansi_id} className="surface-card rounded-2xl p-5">
               <div className="flex items-start justify-between gap-3 border-b border-[rgba(17,24,39,0.08)] pb-3">
@@ -1222,6 +1307,117 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
           ))}
         </div>
       )}
+
+      {/* Tampilan Khusus Cetak / Unduh PDF: Seluruh Langkah & Checklist Dokumen */}
+      <section className="hidden print:block print-only space-y-4">
+        <div className="border-b border-[#d1d5db] pb-2">
+          <h2 className="text-[16px] font-semibold text-[#111827]">
+            Daftar Lengkap Langkah & Checklist Dokumen ({totalLangkah} Prosedur)
+          </h2>
+          <p className="mt-0.5 text-[12px] text-[#4b5565]">
+            Disusun sesuai urutan syarat resmi Layanan Publik Kota Malang.
+          </p>
+        </div>
+
+        {langkahDitampilkan.map((item) => {
+          const selesai = rencana.langkahSelesaiIds.includes(item.prosedur.id);
+          const tercentangIds =
+            rencana.dokumenTercentang[item.prosedur.id] ?? [];
+          const instansiLangkah = INSTANSI_LIST.find(
+            (inst) => inst.id === item.prosedur.instansi_id
+          );
+
+          return (
+            <article
+              key={`cetak-${item.prosedur.id}`}
+              className="print-avoid-break rounded-xl border border-[#d1d5db] bg-white p-4"
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-[#e5e7eb] pb-2.5">
+                <div>
+                  <p className="font-mono-tabular text-[11px] font-medium text-[#1d4ed8]">
+                    Langkah {item.urutan} dari {totalLangkah} · Tahap{' '}
+                    {item.tahap_level}
+                  </p>
+                  <h3 className="mt-0.5 text-[15px] font-semibold text-[#111827]">
+                    {item.prosedur.nama}
+                  </h3>
+                  <p className="mt-0.5 text-[12px] text-[#4b5565]">
+                    {item.prosedur.ringkasan}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded border border-[#d1d5db] px-2 py-0.5 text-[11px] font-medium text-[#111827]">
+                  {selesai ? 'Selesai' : 'Belum Selesai'}
+                </span>
+              </div>
+
+              <div className="mt-2.5 grid grid-cols-3 gap-2 text-[11px] text-[#374151]">
+                <div>
+                  <span className="block text-[#6b7487]">Instansi Tujuan</span>
+                  <span className="font-medium text-[#111827]">
+                    {instansiLangkah?.nama ?? item.prosedur.instansi_nama}
+                  </span>
+                  {instansiLangkah?.alamat && (
+                    <span className="block text-[#4b5565]">
+                      {instansiLangkah.alamat}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <span className="block text-[#6b7487]">
+                    Estimasi & Biaya
+                  </span>
+                  <span className="font-medium text-[#111827]">
+                    {item.prosedur.estimasi_hari} hari kerja ·{' '}
+                    {item.prosedur.biaya}
+                  </span>
+                  {instansiLangkah?.jam_layanan && (
+                    <span className="block text-[#4b5565]">
+                      {instansiLangkah.jam_layanan}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <span className="block text-[#6b7487]">Batas Waktu</span>
+                  <span className="font-medium text-[#111827]">
+                    {item.tenggat_kalender
+                      ? formatTanggalIndonesia(item.tenggat_kalender)
+                      : 'Fleksibel'}
+                  </span>
+                </div>
+              </div>
+
+              {item.prosedur.syarat_dokumen.length > 0 && (
+                <div className="mt-3 border-t border-[#e5e7eb] pt-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4b5565]">
+                    Checklist Dokumen ({tercentangIds.length}/
+                    {item.prosedur.syarat_dokumen.length} siap)
+                  </p>
+                  <ul className="mt-1.5 space-y-1">
+                    {item.prosedur.syarat_dokumen.map((dok) => {
+                      const sudahSiap = tercentangIds.includes(dok.id);
+                      return (
+                        <li
+                          key={`cetak-dok-${item.prosedur.id}-${dok.id}`}
+                          className="flex items-start justify-between gap-2 text-[12px] text-[#111827]"
+                        >
+                          <span>
+                            {sudahSiap ? '[x]' : '[ ]'}{' '}
+                            <span className="font-medium">{dok.nama}</span>
+                            {dok.keterangan ? ` (${dok.keterangan})` : ''}
+                          </span>
+                          <span className="font-mono-tabular shrink-0 text-[11px] text-[#4b5565]">
+                            {dok.format_dokumen}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </section>
     </div>
   );
 }

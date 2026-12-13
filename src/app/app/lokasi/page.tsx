@@ -86,7 +86,12 @@ function LokasiContent() {
   const instansiTerpilih =
     daftarTersaring.find((i) => i.id === selectedId) ??
     daftarTersaring[0] ??
-    INSTANSI_LIST[0];
+    null;
+
+  const resetFilterLokasi = () => {
+    setKategori('semua');
+    setCari('');
+  };
 
   return (
       <div className="space-y-6 animate-enter">
@@ -167,7 +172,7 @@ function LokasiContent() {
 
           {/* Kartu Sorotan Instansi Terpilih */}
           <div className="surface-card flex min-w-0 flex-col justify-between rounded-2xl p-5 sm:p-6 lg:col-span-5">
-            {instansiTerpilih && (
+            {instansiTerpilih ? (
               <>
                 <div>
                   <div className="relative mb-4 aspect-video w-full overflow-hidden rounded-2xl border border-slate-200/70 bg-[#f4f7fc]">
@@ -241,48 +246,88 @@ function LokasiContent() {
                   <ExternalLink size={15} strokeWidth={1.5} />
                 </a>
               </>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+                <MapPin
+                  size={28}
+                  strokeWidth={1.5}
+                  className="text-[#6b7487]"
+                />
+                <h2 className="mt-3 text-[16px] font-medium text-[#111827]">
+                  Lokasi tidak ditemukan
+                </h2>
+                <p className="mt-1 max-w-xs text-[13px] text-[#4b5565]">
+                  Belum ada kantor layanan yang cocok dengan filter atau kata
+                  kunci pencarian Anda.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFilterLokasi}
+                  className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-[#1d4ed8] px-4 text-[13px] font-medium text-white hover:bg-[#1e40af]"
+                >
+                  Tampilkan Semua Lokasi
+                </button>
+              </div>
             )}
           </div>
         </div>
 
         {/* Grid Semua Instansi */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {daftarTersaring.map((inst) => {
-            const aktif = instansiTerpilih?.id === inst.id;
-            return (
-              <div
-                key={inst.id}
-                onClick={() => setSelectedId(inst.id)}
-                className={`surface-card cursor-pointer rounded-2xl p-5 transition-colors duration-150 ${
-                  aktif ? 'border-[#1d4ed8] bg-[#eff4ff]/40' : 'hover:bg-white'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded bg-[#eceff4] px-2 py-0.5 text-[11px] font-medium text-[#4b5565]">
-                    {inst.wilayah_kecamatan ?? 'Kota Malang'}
-                  </span>
-                  <a
-                    href={inst.maps_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1 text-[12px] font-medium text-[#1d4ed8] hover:underline"
-                  >
-                    Maps
-                    <ExternalLink size={12} strokeWidth={1.5} />
-                  </a>
+        {daftarTersaring.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {daftarTersaring.map((inst) => {
+              const aktif = instansiTerpilih?.id === inst.id;
+              return (
+                <div
+                  key={inst.id}
+                  onClick={() => setSelectedId(inst.id)}
+                  className={`surface-card cursor-pointer rounded-2xl p-5 transition-colors duration-150 ${
+                    aktif ? 'border-[#1d4ed8] bg-[#eff4ff]/40' : 'hover:bg-white'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded bg-[#eceff4] px-2 py-0.5 text-[11px] font-medium text-[#4b5565]">
+                      {inst.wilayah_kecamatan ?? 'Kota Malang'}
+                    </span>
+                    <a
+                      href={inst.maps_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 text-[12px] font-medium text-[#1d4ed8] hover:underline"
+                    >
+                      Maps
+                      <ExternalLink size={12} strokeWidth={1.5} />
+                    </a>
+                  </div>
+                  <h3 className="mt-2.5 text-[15px] font-medium text-[#111827]">
+                    {inst.nama}
+                  </h3>
+                  <p className="mt-1 text-[13px] text-[#4b5565]">{inst.alamat}</p>
+                  <p className="mt-2 text-[12px] text-[#6b7487]">
+                    {inst.jam_layanan}
+                  </p>
                 </div>
-                <h3 className="mt-2.5 text-[15px] font-medium text-[#111827]">
-                  {inst.nama}
-                </h3>
-                <p className="mt-1 text-[13px] text-[#4b5565]">{inst.alamat}</p>
-                <p className="mt-2 text-[12px] text-[#6b7487]">
-                  {inst.jam_layanan}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="surface-card rounded-2xl p-6 text-center">
+            <p className="text-[14px] font-medium text-[#111827]">
+              Tidak ada daftar lokasi yang sesuai pencarian.
+            </p>
+            <p className="mt-1 text-[13px] text-[#4b5565]">
+              Coba hapus kata kunci atau pilih kategori Semua Instansi.
+            </p>
+            <button
+              type="button"
+              onClick={resetFilterLokasi}
+              className="mt-3 inline-flex h-9 items-center justify-center rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-4 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
+            >
+              Reset Filter
+            </button>
+          </div>
+        )}
       </div>
   );
 }

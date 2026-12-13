@@ -323,8 +323,8 @@ export default function LandingPage() {
                 {[
                   {
                     icon: GitBranch,
-                    judul: 'Urutan Syarat Deterministik',
-                    isi: 'Algoritma graf ketergantungan memastikan Anda mengurus dokumen hulu lebih dulu dan mengetahui langkah mana yang bisa dikerjakan paralel.',
+                    judul: 'Urutan Syarat yang Pasti',
+                    isi: 'Sistem pemetaan otomatis memastikan Anda mengurus dokumen dasar lebih dulu dan mengetahui langkah mana yang bisa dikerjakan bersamaan.',
                   },
                   {
                     icon: Clock,
@@ -339,7 +339,7 @@ export default function LandingPage() {
                   {
                     icon: ShieldCheck,
                     judul: 'Minimisasi Data Sesuai UU PDP',
-                    isi: 'Tidak ada kolom NIK atau Nomor KK. Penyaring PII otomatis menyamarkan deretan angka sensitif sebelum analisis berlangsung.',
+                    isi: 'Tidak ada kolom NIK atau Nomor KK. Perlindungan data pribadi otomatis menyamarkan deretan angka sensitif sebelum analisis berlangsung.',
                   },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -463,7 +463,7 @@ export default function LandingPage() {
               <div className="flex flex-col items-start justify-between gap-5 rounded-2xl bg-[#eff4ff] p-6 sm:flex-row sm:items-center lg:p-8">
                 <div className="max-w-xl">
                   <h3 className="text-[19px] font-semibold text-[#111827]">
-                    Siap menyusun Peta Urusan pribadi Anda
+                    Siap menyusun Peta Urusan pribadi Anda?
                   </h3>
                   <p className="mt-1.5 text-[14px] leading-relaxed text-[#4b5565]">
                     Ceritakan situasi Anda dalam bahasa sehari-hari dan dapatkan

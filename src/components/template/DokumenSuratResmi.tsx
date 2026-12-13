@@ -53,7 +53,7 @@ function BarisIdentitas({
 function KotakMaterai() {
   return (
     <div className="my-2 inline-flex h-[54px] w-[92px] flex-col items-center justify-center border border-dashed border-[#555555] text-center text-[9pt] leading-[1.2] text-[#444444] print:border-black print:text-black">
-      <span>Materai</span>
+      <span>Meterai</span>
       <span className="font-bold">Rp 10.000</span>
     </div>
   );

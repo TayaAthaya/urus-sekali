@@ -383,8 +383,8 @@ export default function AppDashboardPage() {
             />
             <p>
               Seluruh penentuan prosedur dan urutan dokumen pada UrusSekali
-              dijalankan oleh modul Rule Engine deterministik tanpa menyimpan data
-              identitas kependudukan Anda.
+              disusun secara otomatis mengikuti aturan resmi Kota Malang tanpa
+              menyimpan data identitas kependudukan Anda.
             </p>
           </div>
         </FadeIn>

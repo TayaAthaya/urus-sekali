@@ -51,7 +51,7 @@ export default function NotifikasiPage() {
           id: `notif-${r.id}-${l.prosedur.id}`,
           jenis: 'tenggat',
           judul: `Pengingat Tenggat: ${l.prosedur.nama}`,
-          deskripsi: `${r.judul} — Batas pelaporan ${formatTanggalIndonesia(
+          deskripsi: `${r.judul} - Batas pelaporan ${formatTanggalIndonesia(
             l.tenggat_kalender
           )} (${formatSisaHariLabel(sisa)}).`,
           tanggal: l.tenggat_kalender,
