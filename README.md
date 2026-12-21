@@ -25,3 +25,4 @@ npm run dev     # Menjalankan server pengembangan di http://localhost:3000
 ```
 
 Salin `.env.example` menjadi `.env.local` apabila ingin menghubungkan `GEMINI_API_KEY` dan kredensial `Supabase` untuk persistensi cloud & RAG `pgvector`. Tanpa env tambahan, seluruh fitur aplikasi tetap berjalan penuh menggunakan basis pengetahuan terkurasi Kota Malang.
+
