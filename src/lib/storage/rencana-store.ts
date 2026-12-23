@@ -162,6 +162,30 @@ export function buatDanSimpanRencanaBaru(params: {
   };
   const daftar = muatSemuaRencana();
   simpanDaftarRencana([rencanaBaru, ...daftar]);
+
+  if (typeof window !== 'undefined') {
+    void fetch('/api/rencana', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token_akses: rencanaBaru.token_akses,
+        peristiwa_id: params.inputRencana.peristiwa_id,
+        tanggal_kejadian: params.inputRencana.tanggal_kejadian || null,
+        kecamatan_malang: params.inputRencana.kecamatan_malang || null,
+        fakta: params.inputRencana.fakta,
+        langkah: hasilPeta.langkah.map((item) => ({
+          prosedur_id: item.prosedur.id,
+          tahap_level: item.tahap_level,
+          urutan: item.urutan,
+          status: item.status === 'kondisional' ? 'kondisional' : 'belum',
+          tenggat_kalender: item.tenggat_kalender ?? null,
+        })),
+      }),
+    }).catch(() => {
+      // Abaikan kegagalan jaringan; data tetap aman di localStorage
+    });
+  }
+
   return rencanaBaru;
 }
 
@@ -186,6 +210,29 @@ export function toggleLangkahSelesai(
   };
   daftar[idx] = diperbarui;
   simpanDaftarRencana(daftar);
+
+  if (typeof window !== 'undefined' && target.token_akses) {
+    const langkahAsli = target.hasilPeta.langkah.find(
+      (l) => l.prosedur.id === prosedurId
+    );
+    const statusBaru = !sudahSelesai
+      ? 'selesai'
+      : langkahAsli?.status === 'kondisional'
+        ? 'kondisional'
+        : 'belum';
+
+    void fetch(`/api/rencana/${encodeURIComponent(target.token_akses)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prosedur_id: prosedurId,
+        status: statusBaru,
+      }),
+    }).catch(() => {
+      // Abaikan kegagalan jaringan; progres tetap tersimpan di localStorage
+    });
+  }
+
   return diperbarui;
 }
 

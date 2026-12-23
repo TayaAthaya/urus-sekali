@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { samarkanPII } from '@/lib/security/pii-masker';
+import { getSupabaseAdmin } from '@/lib/supabase/server';
 
 const LaporanSchema = z.object({
   prosedurId: z.string().min(1),
@@ -32,6 +33,25 @@ export async function POST(req: Request) {
       status: 'baru' as const,
       dibuatPada: new Date().toISOString(),
     };
+
+    const supabase = getSupabaseAdmin();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from('laporan_perubahan')
+        .insert({
+          prosedur_id: laporanBersih.prosedurId,
+          deskripsi_perbedaan: laporanBersih.deskripsiPerbedaan,
+          sumber_informasi: laporanBersih.sumberInformasi ?? null,
+          status: 'baru',
+        })
+        .select('id, dibuat_pada')
+        .single();
+
+      if (!error && data) {
+        laporanBersih.id = data.id;
+        laporanBersih.dibuatPada = data.dibuat_pada;
+      }
+    }
 
     return NextResponse.json({
       berhasil: true,
