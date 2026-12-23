@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
@@ -259,14 +260,28 @@ function BuatPetaContent() {
           onSubmit={handleAnalisisTahap1}
           className="surface-card space-y-6 rounded-2xl p-5 sm:p-6"
         >
-          <div>
-            <h1 className="text-[22px] font-medium tracking-[-0.02em] text-[#111827]">
-              Ceritakan Situasi Anda
-            </h1>
-            <p className="mt-1 text-[14px] text-[#4b5565]">
-              Pilih kategori peristiwa atau tuliskan cerita dengan bahasa
-              sehari-hari. Sistem tidak membutuhkan NIK maupun nomor KK.
-            </p>
+          <div className="flex flex-col gap-3.5 rounded-xl border border-slate-200/80 bg-[#eff4ff]/65 p-4 sm:flex-row sm:items-center sm:gap-4">
+            <Image
+              src="/images/robot-sapa.jpg"
+              alt="Maskot Asisten UrusSekali menyapa warga"
+              width={176}
+              height={176}
+              priority
+              className="h-[72px] w-[72px] shrink-0 rounded-xl border border-slate-200/70 bg-white object-cover sm:h-[88px] sm:w-[88px]"
+            />
+            <div className="min-w-0 flex-1">
+              <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#1d4ed8] ring-1 ring-[#1d4ed8]/15">
+                Asisten Pemetaan Urusan
+              </span>
+              <h1 className="mt-1.5 text-[22px] font-semibold tracking-[-0.02em] text-[#111827]">
+                Ceritakan Situasi Anda
+              </h1>
+              <p className="mt-1 text-[14px] leading-relaxed text-[#4b5565]">
+                Tuliskan peristiwa yang sedang Anda alami dengan bahasa
+                sehari-hari, tanpa perlu mencantumkan NIK atau nomor KK. Saya
+                bantu petakan urutan pengurusannya di Kota Malang.
+              </p>
+            </div>
           </div>
 
           {/* 4 Peristiwa */}
@@ -435,22 +450,31 @@ function BuatPetaContent() {
       {/* Tahap 2: Pertanyaan Klarifikasi Maks 5 Langkah */}
       {tahap === 2 && (
         <div className="surface-card space-y-6 rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[rgba(17,24,39,0.08)] pb-4">
-            <div>
-              <h1 className="text-[22px] font-medium tracking-[-0.02em] text-[#111827]">
-                Klarifikasi Singkat
-              </h1>
-              <p className="mt-1 text-[14px] text-[#4b5565]">
-                Jawab hingga {daftarPertanyaan.length} kondisi singkat agar sistem
-                menyaring prosedur yang benar-benar Anda perlukan. Jika
-                belum yakin, pilih “Tidak tahu”.
-              </p>
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/80 bg-[#eff4ff]/65 p-4 sm:flex-row sm:items-start">
+            <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:gap-4">
+              <Image
+                src="/images/robot-berkas.jpg"
+                alt="Maskot Asisten UrusSekali memegang daftar ceklis berkas"
+                width={160}
+                height={160}
+                className="h-[72px] w-[72px] shrink-0 rounded-xl border border-slate-200/70 bg-white object-cover sm:h-[80px] sm:w-[80px]"
+              />
+              <div className="min-w-0">
+                <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#111827]">
+                  Klarifikasi Singkat
+                </h1>
+                <p className="mt-1 text-[14px] leading-relaxed text-[#4b5565]">
+                  Jawab hingga {daftarPertanyaan.length} kondisi singkat agar
+                  sistem menyaring prosedur yang benar-benar Anda perlukan. Jika
+                  belum yakin, pilih “Tidak tahu”.
+                </p>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => setTahap(1)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
+              className="inline-flex h-8 shrink-0 self-start items-center gap-1.5 rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
             >
               <ArrowLeft size={14} strokeWidth={1.5} />
               Ubah Cerita

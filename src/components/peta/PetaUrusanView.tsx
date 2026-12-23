@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -16,7 +17,6 @@ import {
   FolderCheck,
   HelpCircle,
   MapPin,
-  MessageSquare,
   Printer,
   Send,
   ShieldCheck,
@@ -1107,14 +1107,21 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                       <button
                         type="button"
                         onClick={() => setChatTerbuka((v) => !v)}
-                        className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[rgba(17,24,39,0.12)] bg-white px-3 text-[13px] font-medium text-[#111827] hover:bg-[#f5f7fa]"
+                        className={`no-print inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[13px] font-medium transition-colors duration-150 ${
+                          chatTerbuka
+                            ? 'border-[#1d4ed8] bg-[#eff4ff] text-[#1d4ed8]'
+                            : 'border-[#1d4ed8]/25 bg-[#eff4ff]/70 text-[#1d4ed8] hover:bg-[#eff4ff]'
+                        }`}
                       >
-                        <MessageSquare
-                          size={15}
-                          strokeWidth={1.5}
-                          className="shrink-0"
+                        <Image
+                          src="/images/robot-avatar.jpg"
+                          alt=""
+                          width={44}
+                          height={44}
+                          aria-hidden="true"
+                          className="h-[22px] w-[22px] shrink-0 rounded-full object-cover ring-1 ring-[#1d4ed8]/20"
                         />
-                        Tanya Langkah Ini
+                        Tanya Asisten Langkah
                       </button>
                       <button
                         type="button"
@@ -1130,10 +1137,19 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                   {/* F4: Panel Chat per Langkah */}
                   {chatTerbuka && (
                     <div className="mt-4 rounded-xl border border-[rgba(17,24,39,0.1)] bg-[#f5f7fa] p-4 no-print">
-                      <div className="flex items-center justify-between">
-                        <p className="text-[13px] font-medium text-[#111827]">
-                          Asisten Khusus: {langkahAktif.prosedur.nama}
-                        </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Image
+                            src="/images/robot-avatar.jpg"
+                            alt="Avatar Asisten Langkah UrusSekali"
+                            width={56}
+                            height={56}
+                            className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-[#1d4ed8]/20"
+                          />
+                          <p className="truncate text-[13px] font-medium text-[#111827]">
+                            Asisten Khusus: {langkahAktif.prosedur.nama}
+                          </p>
+                        </div>
                         <span className="text-[11px] text-[#6b7487]">
                           Data pribadi otomatis disamarkan
                         </span>
@@ -1160,18 +1176,31 @@ export function PetaUrusanView({ rencanaAwal }: PetaUrusanViewProps) {
                           </div>
                         ) : (
                           (riwayatChat[langkahAktif.prosedur.id] ?? []).map(
-                            (msg, i) => (
-                              <div
-                                key={i}
-                                className={`break-words rounded-lg p-3 text-[13px] whitespace-pre-line ${
-                                  msg.peran === 'warga'
-                                    ? 'ml-8 bg-[#1d4ed8] text-white'
-                                    : 'mr-8 border border-[rgba(17,24,39,0.08)] bg-white text-[#111827]'
-                                }`}
-                              >
-                                {msg.teks}
-                              </div>
-                            )
+                            (msg, i) =>
+                              msg.peran === 'warga' ? (
+                                <div
+                                  key={i}
+                                  className="ml-8 break-words rounded-lg bg-[#1d4ed8] p-3 text-[13px] text-white whitespace-pre-line"
+                                >
+                                  {msg.teks}
+                                </div>
+                              ) : (
+                                <div
+                                  key={i}
+                                  className="mr-4 flex items-start gap-2.5"
+                                >
+                                  <Image
+                                    src="/images/robot-avatar.jpg"
+                                    alt="Asisten Langkah"
+                                    width={56}
+                                    height={56}
+                                    className="mt-0.5 h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-[#1d4ed8]/20"
+                                  />
+                                  <div className="min-w-0 flex-1 break-words rounded-lg border border-[rgba(17,24,39,0.08)] bg-white p-3 text-[13px] text-[#111827] whitespace-pre-line">
+                                    {msg.teks}
+                                  </div>
+                                </div>
+                              )
                           )
                         )}
                       </div>
