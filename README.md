@@ -1,28 +1,93 @@
-# UrusSekali — Navigasi Administrasi Publik Kota Malang
+# UrusSekali — Ceritakan Sekali, Urusan Beres
 
-**UrusSekali** membantu warga Kota Malang mengubah satu cerita situasi hidup (kematian keluarga, pernikahan, kelahiran anak, atau pindah domisili) menjadi **Peta Urusan** berurutan lengkap dengan syarat dokumen, tenggat kalender resmi, lokasi kantor, serta draf surat siap cetak.
+**Aplikasi Web Navigasi Administrasi Publik Berbasis Peristiwa Hidup untuk Kota Malang.**
 
-## Arsitektur Utama
+**Live Demo:** [https://urus-sekali.vercel.app/](https://urus-sekali.vercel.app/)
 
-1. **Rule Engine Deterministik (`src/lib/rule-engine/`)**
-   - `evaluator.ts`: Mengevaluasi JSON Rule DSL (`all`, `any`, `eq`, `neq`, `in`) tanpa `eval()`, termasuk penanganan khusus opsi `"tidak_tahu"` menjadi langkah **Kondisional** beserta petunjuk verifikasi.
-   - `planner.ts`: Membangun *Directed Acyclic Graph* (DAG) ketergantungan dokumen (`prosedur_hasil -> prosedur_syarat`) menggunakan **Kahn's Algorithm**, menentukan `tahap_level` paralel, menghitung tenggat kalender, dan menyusun **Berkas Sekali Jalan** per instansi.
-   - `narrative-parser.ts`: Ekstraksi fakta awal deterministik dengan validasi skema `Zod` (`FaktaEkstraksiSchema`).
-2. **Guardrail Privasi UU PDP (`src/lib/security/pii-masker.ts`)**
-   - Prinsip minimisasi data: tidak meminta atau menyimpan NIK, Nomor KK, maupun nama asli di database.
-   - `samarkanPII()` menyamarkan pola NIK 16 digit, nomor telepon Indonesia, nomor rekening/BPJS, dan alamat email sebelum teks diproses.
-3. **Skema PostgreSQL + pgvector (`supabase/migrations/` & `supabase/seed.sql`)**
-   - Skema tabel `peristiwa`, `instansi`, `dokumen`, `prosedur`, `prosedur_syarat`, `prosedur_hasil`, `sumber`, `sumber_chunk` (indeks HNSW `vector_cosine_ops`), `rencana`, `rencana_langkah`, dan `laporan_perubahan` beserta kebijakan RLS.
-4. **Antarmuka Web Responsif (Next.js App Router + Tailwind CSS)**
-   - Landing page, Ruang Kerja (`/app`), Alur 3 Langkah Buat Peta (`/app/buat`), Peta Urusan Master-Detail + Chat per Langkah + Ekspor Cetak/PDF (`/app/peta`), Riwayat (`/app/riwayat`), Template Surat Siap Cetak (`/app/template`), Direktori Lokasi Kota Malang (`/app/lokasi`), Panduan & FAQ (`/app/panduan`), Notifikasi (`/app/notifikasi`), Pengaturan (`/app/pengaturan`), dan Panel Kurator (`/app/kurator`).
+**UrusSekali** membantu warga Kota Malang mengubah satu cerita situasi hidup (**kematian anggota keluarga**, **pernikahan**, **kelahiran anak**, atau **pindah domisili**) menjadi **Peta Urusan** yang personal dan berurutan—lengkap dengan daftar syarat dokumen, **Berkas Sekali Jalan** per instansi, kalkulasi tenggat kalender resmi, direktori lokasi kantor layanan, draf surat siap unduh/cetak, serta asisten tanya-jawab per langkah yang terikat pada basis pengetahuan terkurasi.
 
-## Menjalankan Proyek Secara Lokal
+---
+
+## Mengapa UrusSekali?
+
+Mengurus administrasi lintas instansi (Kelurahan, Dispendukcapil, KUA, BPJS Kesehatan, BPJS Ketenagakerjaan, PT Taspen) sering membuat warga bolak-balik karena syarat yang tercecer dan ketergantungan antardokumen yang tidak dijelaskan secara runtut.
+
+UrusSekali hadir sebagai **lapisan navigasi** di sisi warga dengan prinsip:
+> **AI memahami cerita dan menjelaskan dengan bahasa awam; *rule engine* deterministik yang menentukan prosedur, urutan, dan tenggat.**
+
+Aplikasi ini menerapkan *privacy by design* sesuai UU Pelindungan Data Pribadi (UU No. 27 Tahun 2022): **tidak meminta atau menyimpan NIK, nomor KK, maupun nama asli**.
+
+---
+
+## Fitur Utama
+
+1. **Intake Cerita & Input Suara (`/app/buat`)**
+   - Ceritakan situasi dengan bahasa sehari-hari (atau pilih pintasan peristiwa).
+   - Mendukung **input suara** melalui Web Speech API maupun rekaman audio yang ditranskrip via Gemini (`/api/transcribe-audio`).
+   - Ekstraksi fakta menggunakan `gemini-2.5-flash` tervalidasi skema `Zod` (`FaktaEkstraksiSchema`), dengan **fallback parser deterministik** (`ekstrakFaktaDariNarasi`) sehingga tetap berjalan penuh meskipun tanpa `GEMINI_API_KEY`.
+2. **Klarifikasi Dinamis & Mode Kondisional**
+   - Menampilkan 3–5 pertanyaan singkat berbentuk pilihan (*Ya / Tidak / Tidak tahu*) untuk fakta wajib yang belum terisi.
+   - Jawaban *"Tidak tahu"* tidak dihilangkan diam-diam, melainkan ditampilkan sebagai langkah **Kondisional** beserta petunjuk cara memastikannya.
+3. **Peta Urusan Berurutan (`/app/peta` & `/app/peta/[id]`)**
+   - Tampilan **Timeline** dan **Checklist** dengan penanda langkah paralel (*Tahap*).
+   - **Berkas Sekali Jalan** yang menggabungkan syarat beberapa prosedur pada instansi yang sama.
+   - Kalkulasi tenggat kalender otomatis dari tanggal kejadian (misalnya 30 hari akta kematian, 28 hari BPJS bayi baru lahir).
+   - Cetak & ekspor PDF Peta Urusan, serta tombol **Lapor Perbedaan Syarat** yang masuk ke antrean kurator.
+4. **Tanya-Jawab per Langkah (`/api/step-chat`)**
+   - Menjawab pertanyaan warga per langkah berdasarkan data prosedur terkurasi (`kota-malang-kb.ts`) dengan sitasi sumber resmi, serta fallback deterministik berbasis kata kunci bila tanpa API key.
+5. **Template Surat Resmi (`/app/template`)**
+   - Draf surat pendukung (surat kuasa, surat pernyataan ahli waris, surat keterangan pelapor, dll.) yang diproses **100% di peramban pengguna**, dapat disalin, dicetak, atau diunduh sebagai **PDF** (generator PDF pure-TypeScript).
+6. **Direktori Lokasi Kota Malang (`/app/lokasi`)**
+   - Peta interaktif **Leaflet + OpenStreetMap** dan direktori **12 lokasi layanan terkurasi** di Kota Malang (Dispendukcapil MPP Merdeka, 5 kantor kecamatan, KUA, BPJS Kesehatan, BPJS Ketenagakerjaan, PT Taspen).
+7. **Riwayat, Notifikasi, Panduan & Panel Kurator**
+   - **Riwayat Urusan** (`/app/riwayat`) dan **Notifikasi Tenggat** (`/app/notifikasi`) tersimpan lokal atau via `token_akses` anonim.
+   - **Panduan & FAQ** (`/app/panduan`) berisi ringkasan regulasi dan penjelasan privasi.
+   - **Panel Kurator** (`/app/kurator`) menampilkan transparansi **22 aturan layanan** (kematian 7, kelahiran 4, pernikahan 6, pindah 5) dan daftar laporan warga.
+
+---
+
+## Arsitektur & Teknologi
+
+- **Framework:** Next.js 16 (App Router), React 19, TypeScript (`strict: true`)
+- **Styling & UI:** Tailwind CSS v4, Lucide React, Motion, Leaflet
+- **Validasi:** Zod v4
+- **Rule Engine Deterministik (`src/lib/rule-engine/`):**
+  - `evaluator.ts`: Mengevaluasi JSON Rule DSL (`all`, `any`, `eq`, `neq`, `in`) tanpa `eval()`.
+  - `planner.ts`: Menyusun *Directed Acyclic Graph* (DAG) ketergantungan dokumen (`prosedur_hasil -> prosedur_syarat`) menggunakan **Kahn's Algorithm**, menentukan `tahap_level` paralel, menghitung tenggat, dan menyusun **Berkas Sekali Jalan**.
+  - `narrative-parser.ts`: Parser naratif deterministik fallback.
+- **Guardrail Privasi (`src/lib/security/pii-masker.ts`):**
+  - `samarkanPII()` dan `deteksiPII()` menyamarkan NIK (16 digit), nomor telepon Indonesia, nomor rekening/BPJS, dan alamat email sebelum teks diproses atau dikirim ke API eksternal.
+- **Database & Skema (`supabase/migrations/001_init_urussekali.sql` & `supabase/seed.sql`):**
+  - 12 tabel PostgreSQL + `pgvector`: `peristiwa`, `instansi`, `dokumen`, `prosedur`, `prosedur_syarat`, `prosedur_hasil`, `sumber`, `prosedur_sumber`, `sumber_chunk` (`VECTOR(768)` dengan indeks HNSW `vector_cosine_ops`), `rencana`, `rencana_langkah`, dan `laporan_perubahan` beserta kebijakan RLS.
+- **Pengujian:** Vitest (`src/lib/rule-engine/__tests__/planner.test.ts`).
+
+---
+
+## Menjalankan Secara Lokal
 
 ```bash
+# 1. Instal dependensi
 npm install
-npm test        # Menjalankan unit test Vitest untuk Rule Engine & PII masker
-npm run dev     # Menjalankan server pengembangan di http://localhost:3000
+
+# 2. Jalankan unit test (Vitest)
+npm test
+
+# 3. Verifikasi tipe TypeScript
+npm run typecheck
+
+# 4. Jalankan server pengembangan di http://localhost:3000
+npm run dev
 ```
 
-Salin `.env.example` menjadi `.env.local` apabila ingin menghubungkan `GEMINI_API_KEY` dan kredensial `Supabase` untuk persistensi cloud & RAG `pgvector`. Tanpa env tambahan, seluruh fitur aplikasi tetap berjalan penuh menggunakan basis pengetahuan terkurasi Kota Malang.
+### Konfigurasi Environment (Opsional)
 
+Salin `.env.example` menjadi `.env.local` apabila ingin mengaktifkan integrasi Gemini API dan persistensi Supabase:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+GEMINI_API_KEY=
+```
+
+Tanpa konfigurasi `.env.local`, seluruh fitur inti aplikasi tetap berjalan menggunakan basis pengetahuan terkurasi Kota Malang dan penyimpanan lokal peramban.
